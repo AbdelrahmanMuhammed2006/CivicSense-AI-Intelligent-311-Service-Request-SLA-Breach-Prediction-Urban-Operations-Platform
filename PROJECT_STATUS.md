@@ -2,9 +2,9 @@
 
 **Objective:** Deliver CivicSense AI, a reproducible NYC 311 service-request resolution-risk research prototype aligned with Idea 03.
 
-**Current phase:** Git release
-**Current milestone:** Final evidence package generated and privacy/archive checks passed
-**Current task:** Stage and inspect public-safe files, then commit and push without bypassing GitHub permissions.
+**Current phase:** Complete
+**Current milestone:** Public-safe project release pushed to `origin/main`
+**Current task:** None; preserve the verified release state.
 
 ## Progress
 
@@ -19,7 +19,8 @@
 - **Verified:** `scripts/build_delivery.py` ran 11 tests, Ruff, AppTest startup/navigation across all 11 pages, PDF page/privacy checks, and ZIP integrity/exclusion checks.
 - **Verified:** Seven public PDFs, a seven-page private report copy, and a 61-file local delivery ZIP were generated; raw data and private files are absent from Git's public worktree.
 - **Verified:** Temporary local Streamlit server returned HTTP 200 `ok` and was stopped.
-- **In progress:** Stage/review public-safe changes, then commit and push.
+- **Verified:** Public-safe source, model, and PDFs were committed and pushed to the configured repository; remote `main` matched the local commit.
+- **Verified:** Student IDs, raw data, private report, and local ZIP remain outside the public Git tree.
 
 ## Model and evidence snapshot
 
@@ -31,15 +32,15 @@
 
 ## Remaining work and blockers
 
-- **Remaining:** Review the staged diff, commit, and push if GitHub permissions permit.
+- **Remaining:** None for the requested local/repository delivery.
 - **Blocked:** None.
 - **Known limitations:** See `KNOWN_ISSUES.md`; no hosted deployment, paid LLM, or official resolution SLA is claimed.
-- **User action required:** None for local completion. Any GitHub permission failure will be reported without attempting to bypass it.
+- **User action required:** None.
 
 ## Release state
 
 - **Tests:** 11 passed; Ruff passed; all 11 Streamlit routes passed AppTest; temporary HTTP health check returned 200.
-- **Git:** Existing `main` branch and `origin` remote; implementation is not yet committed.
-- **Last successful checkpoint:** Final test/lint/UI check, PDF privacy/page validation, ZIP integrity/exclusions, and HTTP health verification.
-- **Current risk:** Medium until the public-safe remote push is confirmed.
-- **Next exact actions:** Review staged public changes for scope and sensitive content, commit with the required co-author trailer, then push normally and confirm the remote result.
+- **Git:** Release is committed and pushed on `main`; the final status refresh is part of the current release record.
+- **Last successful checkpoint:** Commit `fdb9d4767142abb80fa37eb8c07c719a46eb450c` pushed to `origin/main`; final status-only refresh follows.
+- **Current risk:** Medium for any real-world operational use because the sample is non-random, scores are uncalibrated, and the 30-day target is not an official SLA.
+- **Next exact actions:** None. For exact branch HEAD, run `git log -1`.

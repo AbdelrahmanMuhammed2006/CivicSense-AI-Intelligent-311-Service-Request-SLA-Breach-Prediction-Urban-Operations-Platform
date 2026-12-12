@@ -11,3 +11,4 @@
 - Added timestamp-preserving time-series CV after auditing split-boundary behavior.
 - Generated the project report, code explanation, setup guide, testing report, academic compliance PDF, technology summary, demo guide, private report, and final local ZIP.
 - Added a delivery builder that runs pytest, Ruff, and an AppTest smoke check for all 11 routes before regenerating artifacts.
+- Committed the public-safe implementation as `fdb9d4767142abb80fa37eb8c07c719a46eb450c` and verified it on `origin/main`; raw data, the private submission, and the delivery ZIP remain untracked and ignored.
