@@ -14,3 +14,4 @@
 - Committed the public-safe implementation as `3f13613f8e106e932cdfd175b17a6623f677ca13` and verified it on `origin/main`; raw data, the private submission, and the delivery ZIP remain untracked and ignored.
 - Added the filtered Reports Center with aggregate-only PDF/CSV exports and focused unit tests.
 - Verified the complete delivery build: 14 tests, Ruff, all 12 AppTest routes, an interactive date-filter check, generated PDF checks, and a 61-file ZIP integrity/exclusion check.
+- Committed the Reports Center as `8222467` and pushed it to `origin/main`; finalized project status and handoff records.
