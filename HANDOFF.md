@@ -12,8 +12,8 @@
 
 **Current blocker:** None.
 
-**Latest stable checkpoint:** `6ebb4b5d8db6300d061fea36015a84dd2763dea4` is on `origin/main`. Final responsive/3D framing refinements and the refreshed visual-QA note are verified locally and pending a small follow-up commit.
+**Latest stable checkpoint:** `e717b6596299fc0d2a6caf9bf423c8f675408821` is on `origin/main`. It includes the grouped UI, responsive KPI refinement, and animated 3D terrain.
 
-**Next exact actions:** Commit/push the verified visual refinements and final visual-QA documentation, update this checkpoint, regenerate the ZIP after final status updates, and publish the management checkpoint.
+**Next exact actions:** None for implementation. Optional manual browser/accessibility verification remains documented; do not repeat the already-passing automated release build unless code changes.
 
 **Do not repeat:** Do not download the full NYC dataset; do not label unresolved requests negative; do not use `due_date` as the resolution SLA; do not commit raw/private files or the ZIP; do not claim calibration, citywide representativeness, official SLA status, hosted deployment, or generative AI.

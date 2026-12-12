@@ -4,7 +4,7 @@
 
 **Current phase:** Final QA and delivery
 **Current milestone:** Premium UI enhancement and release refresh
-**Current task:** Run the final integrated checks, regenerate the PDF/ZIP, and publish the verified changes to the existing GitHub repository.
+**Current task:** None; the requested UI, requirements review, documentation refresh, and release are complete.
 
 ## Progress
 
@@ -52,7 +52,7 @@
 
 - **Tests:** 20 tests passed; Ruff passed; all 12 AppTest routes passed. The grouped navigation click, 3D terrain route, alternate point-map mode, Reports Center filtering/download controls, and grounded assistant interaction passed.
 - **Delivery:** Unified public guide PDF regenerated (11 pages); local delivery ZIP contains 54 files and passed integrity/exclusion validation.
-- **Git:** The main UI release `6ebb4b5d8db6300d061fea36015a84dd2763dea4` is pushed to `origin/main`; final responsive/3D framing refinements are verified locally and pending their small follow-up commit. Private report materials and local ZIP remain excluded from Git.
-- **Last successful checkpoint:** `6ebb4b5d8db6300d061fea36015a84dd2763dea4` on `origin/main`.
+- **Git:** The UI and responsive visual release `e717b6596299fc0d2a6caf9bf423c8f675408821` is pushed to `origin/main`. The current handoff/status checkpoint is the only remaining public-doc update; private report materials and local ZIP remain excluded from Git.
+- **Last successful checkpoint:** `e717b6596299fc0d2a6caf9bf423c8f675408821` on `origin/main`.
 - **Current risk:** Medium for any real-world operational use because the sample is non-random, scores are uncalibrated, and the 30-day target is not an official SLA.
-- **Next exact actions:** Commit and push the verified responsive/3D framing refinements, update the handoff checkpoint, regenerate the local ZIP from final status, then publish the final management checkpoint.
+- **Next exact actions:** None for implementation or release. Optional follow-up is the manual desktop/mobile, keyboard/screen-reader, accessibility, and cross-browser WebGL/PyDeck review listed in `KNOWN_ISSUES.md`.

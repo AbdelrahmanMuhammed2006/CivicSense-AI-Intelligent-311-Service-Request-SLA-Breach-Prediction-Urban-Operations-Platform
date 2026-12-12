@@ -7,6 +7,7 @@
 - Added focused 3D aggregation tests and extended the release AppTest to click navigation and switch map visualization modes.
 - Updated the unified guide, academic gap analysis, implementation audit, design system, component inventory, and delivery-management records to distinguish implemented bonus work from remaining browser accessibility/responsive verification.
 - Used a live browser preview to correct narrow-viewport KPI wrapping and 3D terrain aspect ratio; recorded the limited 819px visual check and remaining accessibility/mobile QA.
+- Published the responsive UI refinement to `origin/main` at `e717b6596299fc0d2a6caf9bf423c8f675408821`; private materials and the local delivery ZIP remain uncommitted.
 - Inspected the two supplied academic PDFs and captured the Idea 03 and rubric requirements.
 - Confirmed the specified GitHub repository was empty and cloned it locally.
 - Inspected the official NYC 311 dataset metadata and verified live API access.
