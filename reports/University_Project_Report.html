@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>University Project Report</title>
+<title>CivicSense AI — University Project Report</title>
 <style>
 @page { size: letter; margin: 0.65in; }
 :root { color-scheme: light; font-family: Inter, "Segoe UI", Arial, sans-serif; color: #172033; background: #f8fafc; }
@@ -32,8 +32,53 @@ pre { overflow-wrap: anywhere; white-space: pre-wrap; background: #f1f5f9; paddi
 <li><strong>Domain:</strong> Smart Cities &amp; Mobility</li>
 <li><strong>Machine-learning task:</strong> Supervised binary classification</li>
 <li><strong>Dataset:</strong> NYC Open Data, 311 Service Requests from 2020 to Present (<code>erm2-nwe9</code>)</li>
+<li><strong>Course &amp; Section:</strong> Machine Learning — Group C1</li>
 </ul>
-<p><strong>Institution, faculty/department, course, instructor/TA, group/section, and individual roster:</strong> Not reproduced in this public copy. Student names and IDs are withheld as sensitive educational identifiers; missing academic cover details are not invented. Public attribution: <strong>CivicSense AI project team</strong>.</p>
+
+<h3>Team Roster</h3>
+<table>
+<thead>
+<tr>
+  <th>#</th>
+  <th>Student Name</th>
+  <th>Student ID</th>
+  <th>Group</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>1</td>
+  <td>Abdelrahman Mohamed</td>
+  <td>692400609</td>
+  <td>C1</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td>Yasmeen Ismail</td>
+  <td>692400072</td>
+  <td>C1</td>
+</tr>
+<tr>
+  <td>3</td>
+  <td>Youssef Mahmoud</td>
+  <td>692400642</td>
+  <td>C1</td>
+</tr>
+<tr>
+  <td>4</td>
+  <td>Samir Mohamed El Sayed Shosha</td>
+  <td>692600381</td>
+  <td>C1</td>
+</tr>
+<tr>
+  <td>5</td>
+  <td>Abdelrhman Mohammad Elaziz Bellah</td>
+  <td>692500687</td>
+  <td>C1</td>
+</tr>
+</tbody>
+</table>
+
 <h2>Abstract</h2>
 <p>CivicSense AI is a local research prototype that uses information available when an NYC 311 request is created to rank historical analogues against a transparent 30-calendar-day closure benchmark. The system combines a creation-time leakage firewall, right-censor-aware labels, chronological model evaluation, local and global SHAP explanations, a supervisor triage queue, and descriptive monitoring. Its saved scikit-learn pipeline contains a fitted <code>ColumnTransformer</code> and <code>HistGradientBoostingClassifier</code>. On the held-out chronological test set, average precision was 0.6009, ROC-AUC was 0.9592, F1 was 0.5408, and macro F1 computed from the reported confusion matrix was 0.7578. The score is <strong>not calibrated</strong>. The 30-day benchmark is <strong>not an official NYC SLA</strong>, the bounded sample is not citywide-representative, and all outputs are human-reviewed research evidence—not dispatch decisions.</p>
 <h2>1. Project idea and real-world municipal problem</h2>
@@ -360,7 +405,6 @@ pre { overflow-wrap: anywhere; white-space: pre-wrap; background: #f1f5f9; paddi
 </tr>
 </tbody>
 </table>
-<p>The public report does not associate these workstreams with individual student identities.</p>
 <h2>Limitations and responsible use</h2>
 <ul>
 <li>The 30-day project benchmark is not an official NYC SLA or category-specific deadline.</li>
