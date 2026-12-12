@@ -1,7 +1,10 @@
+from pathlib import Path
+
 import pandas as pd
 import pytest
+from streamlit.testing.v1 import AppTest
 
-from civicsense.ui import build_urban_terrain
+from civicsense.ui import TOP_LEVEL_SECTIONS, build_urban_terrain
 
 
 def test_urban_terrain_aggregates_supported_resolved_cells_only():
@@ -41,3 +44,13 @@ def test_urban_terrain_rejects_missing_fields_and_invalid_support():
             "sla_breach",
             "borough",
         ]), min_cell_records=0)
+
+
+def test_streamlit_app_loads_each_primary_section():
+    app_path = Path(__file__).resolve().parents[1] / "app.py"
+    app = AppTest.from_file(str(app_path)).run()
+
+    assert not app.exception
+    for section in TOP_LEVEL_SECTIONS:
+        app.radio(key="primary_section").set_value(section).run()
+        assert not app.exception

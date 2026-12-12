@@ -1,12 +1,17 @@
 # CivicSense AI
 
-**CivicSense AI — Intelligent 311 Service Request SLA-Breach Prediction & Urban Operations Platform** is a local research prototype that uses real NYC Open Data and creation-time features to study whether a resolved request takes more than 30 calendar days to close.
+**CivicSense AI — Intelligent 311 Service Request SLA-Breach Prediction & Urban Operations Platform** is a research prototype for exploring which NYC 311 requests may take longer than a 30-day resolution-time benchmark. It uses creation-time features, a saved scikit-learn pipeline, model explanations, and human-reviewed triage tools.
 
-> The 30-day threshold is a research benchmark, not an official NYC SLA. Scores are uncalibrated rankings; open requests remain outcome-unknown. This is human-reviewed decision support, not an automated city service.
+> **Research limitations:** 30 days is not an official NYC SLA. Model scores are uncalibrated rankings, open cases have unknown outcomes, and SHAP associations are not causal explanations. The application does not dispatch crews or alter city records.
+
+## Master reports
+
+- [University Project Report](docs/University_Project_Report.md) — problem, data provenance, leakage controls, methodology, evaluation, and system overview.
+- [Team Complete Master Guide](docs/Team_Complete_Master_Guide.md) — setup, notebook, five-tab interface, code map, viva Q&A, and demo script.
 
 ## Run locally
 
-Requires Python 3.11 or 3.12, Git, and internet access for initial data acquisition:
+Requires Python 3.11 or 3.12:
 
 ```powershell
 py -3.12 -m venv .venv
@@ -14,36 +19,19 @@ py -3.12 -m venv .venv
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 pip install -e .
-python -m civicsense.ingest
-python -m civicsense.train
 streamlit run app.py
 ```
 
-Open the local Streamlit URL printed in the terminal (normally `http://localhost:8501`). The app and its grounded analytics assistant run locally; no paid AI API is required.
+The bounded NYC Open Data sample and its acquisition manifest are in `data/raw/`. To reacquire data or retrain the model, use the commands and safeguards documented in the Team Master Guide. The executed notebook is `notebooks/CivicSense_AI_End_to_End_Pipeline.ipynb`.
 
-On Windows, `run_app.bat` creates/uses `.venv`, installs the declared dependencies, and starts the app when the local sample and saved model are present. On macOS/Linux, run `sh run_app.sh`. Neither launcher silently downloads the dataset or retrains/overwrites the saved model; follow the printed ingestion/training commands if those local artifacts are absent.
+The Streamlit interface and `mobile_web/index.html` provide the same five sections: Home, Priority Queue, Simulator, Analytics, and Guide & Viva. The project runs locally; no paid AI API or hosted municipal connection is required.
 
-## Complete guide
+## Delivery artifacts
 
-The single maintained project manual covers the application, AI and model, data acquisition, sources, architecture, setup for Windows/macOS/Linux, workflows, tests, privacy, troubleshooting, and limitations:
+`CivicSense_AI_Final_Delivery.zip` contains the project source, bounded data sample, notebook, reports, screenshots, and run configuration. Regenerate the two HTML/PDF reports and archive with:
 
-- [Complete project guide (PDF)](docs/CivicSense_AI_Complete_Guide.pdf)
-- [Complete project guide source (Markdown)](docs/CivicSense_AI_Complete_Guide.md)
+```powershell
+python scripts/build_delivery.py
+```
 
-The [NYC 311 source dataset](https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9) is acquired as a bounded local sample. Raw records and private submission files are excluded from Git; the rebuilt public-safe delivery ZIP is tracked with the final release. Regenerate verification evidence, the guide PDF, public report, and sanitized ZIP with `python scripts/build_delivery.py`.
-
-The project is not hosted; no public demo website is available. See the complete guide before using the model or distributing the private local submission archive.
-
-## Research, governance, and viva materials
-
-- [Project, technology stack, and provenance](docs/PROJECT_OVERVIEW_TECH_STACK_AND_SOURCES.md)
-- [Data dictionary and leakage firewall](docs/DATA_DICTIONARY.md)
-- [Model card](docs/MODEL_CARD.md)
-- [File-by-file architecture encyclopedia](docs/FILE_BY_FILE_CODEBASE_ENCYCLOPEDIA.md)
-- [University project report](docs/UNIVERSITY_PROJECT_FINAL_REPORT.md) and its generated public HTML/PDF in `reports/`
-- [45-question viva guide](docs/VIVA_DEFENSE_MASTER_GUIDE.md)
-- [Five-minute viva demo and team-role matrix](docs/VIVA_LIVE_DEMO_SCRIPT.md)
-- [Executed end-to-end notebook](notebooks/CivicSense_AI_End_to_End_Pipeline.ipynb)
-- [Offline mobile companion](mobile_web/index.html)
-
-The public report and delivery archive are redacted. The local private report and private roster remain excluded from GitHub and from the public ZIP. Scores are uncalibrated; open-case outcomes are unknown; SHAP does not establish causality; and the benchmark is not an official SLA.
+Public project materials intentionally do not publish student names, student IDs, or private submission files.

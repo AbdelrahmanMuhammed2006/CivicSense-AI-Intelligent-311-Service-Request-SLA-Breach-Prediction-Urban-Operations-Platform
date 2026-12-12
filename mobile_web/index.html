@@ -114,6 +114,9 @@
     .button-row { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .75rem; }
     .primary { color: #071a19; background: var(--cyan); border-color: var(--cyan); }
     .secondary { background: #15263a; }
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .75rem; }
+    .flow span { padding: .5rem .65rem; border: 1px solid var(--line); border-radius: 10px; background: #0b1725; font-weight: 750; }
+    .flow b { color: var(--cyan); }
     .question { font-size: 1.12rem; font-weight: 800; line-height: 1.35; }
     .answer { margin-top: .7rem; padding: .75rem; border-radius: 11px; background: #0a1724; border: 1px solid var(--line); }
     .answer[hidden] { display: none; }
@@ -145,7 +148,7 @@
       <div class="topline">
         <div class="brand">
           <div class="mark" aria-hidden="true">CS</div>
-          <div><h1>CivicSense AI</h1><p class="subtitle">NYC 311 · Field companion</p></div>
+          <div><h1>CivicSense AI</h1><p class="subtitle">Predict which NYC 311 requests may be delayed, and why.</p></div>
         </div>
         <span class="offline">OFFLINE READY</span>
       </div>
@@ -158,15 +161,42 @@
     </header>
 
     <nav class="nav" aria-label="Companion sections">
-      <button type="button" data-screen="simulator" aria-current="page">Simulator</button>
-      <button type="button" data-screen="queue">Queue</button>
-      <button type="button" data-screen="viva">Viva</button>
-      <button type="button" data-screen="rubric">Rubric</button>
-      <button type="button" data-screen="architecture">Architecture</button>
+      <button type="button" data-screen="home" aria-current="page">Home</button>
+      <button type="button" data-screen="queue">Priority Queue</button>
+      <button type="button" data-screen="simulator">Simulator</button>
+      <button type="button" data-screen="analytics">Analytics</button>
+      <button type="button" data-screen="guide">Guide & Viva</button>
     </nav>
 
     <main>
-      <section id="simulator" class="screen active" aria-labelledby="sim-title">
+      <section id="home" class="screen active" aria-labelledby="home-title">
+        <div class="card">
+          <div class="eyebrow">Idea 03 · Smart Cities &amp; Mobility</div>
+          <h2 id="home-title">A clearer way to review service-risk signals</h2>
+          <p class="muted">CivicSense AI studies a 30-day resolution-time research benchmark using only information available at request creation. It helps a human reviewer explore evidence; it does not dispatch crews.</p>
+          <div class="grid">
+            <div class="metric"><span>Acquired sample</span><strong>53,000</strong></div>
+            <div class="metric"><span>Held-out rows</span><strong>7,443</strong></div>
+            <div class="metric"><span>PR-AUC</span><strong>0.6009</strong></div>
+            <div class="metric"><span>Score status</span><strong>Uncalibrated</strong></div>
+          </div>
+          <h3>From intake to human review</h3>
+          <div class="flow" aria-label="New 311 ticket, creation-time filter, model score, SHAP reason codes, and supervisor action">
+            <span>New 311 ticket</span><b>→</b><span>Creation-time filter</span><b>→</b><span>ML risk model</span><b>→</b><span>SHAP reason codes</span><b>→</b><span>Supervisor review</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Choose a next step</h3>
+          <div class="button-row">
+            <button type="button" class="primary" data-go="queue">Open priority queue</button>
+            <button type="button" class="secondary" data-go="simulator">Try a ticket scenario</button>
+            <button type="button" class="secondary" data-go="analytics">View model evidence</button>
+            <button type="button" class="secondary" data-go="guide">Open the guide</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="simulator" class="screen" aria-labelledby="sim-title">
         <div class="card">
           <h2 id="sim-title">Risk and benchmark simulator</h2>
           <p class="muted">Choose an anonymized open-case example scored by the saved pipeline, then adjust the analyst review threshold. The score is a ranking signal, not a breach probability.</p>
@@ -214,9 +244,40 @@
         <p class="fine">This frozen snapshot is a teaching sample from the local data acquisition, not a live City feed. Raw scores are uncalibrated; ranking is not a dispatch recommendation.</p>
       </section>
 
-      <section id="viva" class="screen" aria-labelledby="viva-title">
+      <section id="analytics" class="screen" aria-labelledby="analytics-title">
         <div class="card">
-          <h2 id="viva-title">45-question viva trainer</h2>
+          <h2 id="analytics-title">Evaluation and responsible interpretation</h2>
+          <p class="muted">Chronological held-out evidence for the saved research pipeline. These metrics describe this sample and are not a deployment guarantee.</p>
+          <div class="grid">
+            <div class="metric"><span>Macro F1</span><strong>0.7578</strong></div>
+            <div class="metric"><span>Average precision</span><strong>0.6009</strong></div>
+            <div class="metric"><span>ROC-AUC</span><strong>0.9592</strong></div>
+            <div class="metric"><span>Brier diagnostic</span><strong>0.02965</strong></div>
+          </div>
+          <h3>What the evidence does not establish</h3>
+          <ul>
+            <li>The 30-day benchmark is not an official NYC SLA.</li>
+            <li>Raw model scores are not calibrated probabilities.</li>
+            <li>SHAP values are associations, not causes or intervention effects.</li>
+            <li>Borough comparisons are descriptive, not fairness certification.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Human-review threshold example</h3>
+          <p class="muted">The threshold changes the review flag only. It does not retrain the model or alter any actual request outcome.</p>
+          <div class="score-track" role="img" aria-label="Example score 30 percent on an uncalibrated score scale"><div class="score-fill" style="width:30%"></div></div>
+          <p class="fine">Validation-selected F1 threshold: 0.2983 raw model score.</p>
+        </div>
+      </section>
+
+      <section id="guide" class="screen" aria-labelledby="guide-title">
+        <div class="card">
+          <h2 id="guide-title">Guide, rubric, and viva defense</h2>
+          <p class="muted">Project root paths: <code>data/raw/nyc_311_sample.csv</code> and <code>notebooks/CivicSense_AI_End_to_End_Pipeline.ipynb</code>. See the two master reports for the full setup instructions, screen manual, and code map.</p>
+        </div>
+      <section id="viva" class="guide-panel" aria-labelledby="viva-title">
+        <div class="card">
+          <h2 id="viva-title">Viva question trainer</h2>
           <p class="muted">Recall the answer, reveal it, then grade your confidence. Progress stays in this open session.</p>
           <div class="grid">
             <div class="field"><label for="topic-filter">Topic</label><select id="topic-filter"><option value="All">All topics</option></select></div>
@@ -239,7 +300,7 @@
         </div>
       </section>
 
-      <section id="rubric" class="screen" aria-labelledby="rubric-title">
+      <section id="rubric" class="guide-panel" aria-labelledby="rubric-title">
         <div class="card">
           <h2 id="rubric-title">Six-point defense rubric</h2>
           <p class="muted">Use this sequence to explain each major model or system choice.</p>
@@ -261,16 +322,16 @@
         </div>
       </section>
 
-      <section id="architecture" class="screen" aria-labelledby="architecture-title">
+      <section id="architecture" class="guide-panel" aria-labelledby="architecture-title">
         <div class="card">
           <h2 id="architecture-title">Architecture explorer</h2>
           <p class="muted">Follow the path from official source data to human-reviewed output.</p>
-          <details open><summary>1 · Official source and bounded acquisition</summary><p>`src/civicsense/ingest.py` reads selected columns from NYC Open Data in bounded windows and records a local manifest. Raw rows stay local and are excluded from public delivery.</p></details>
+          <details open><summary>1 · Official source and bounded acquisition</summary><p>`src/civicsense/ingest.py` reads selected columns from NYC Open Data in bounded windows and records a local manifest. The bounded sample is included in this project delivery.</p></details>
           <details><summary>2 · Cleaning, target, and leakage firewall</summary><p>`data.py` treats open outcomes as right-censored and builds the strict &gt;30-calendar-day label only for valid resolved records. `make_features` emits four creation-time numeric values and five intake categories.</p></details>
           <details><summary>3 · Temporal training and evaluation</summary><p>`train.py` keeps equal timestamps together, fits preprocessing inside the pipeline, selects candidates/threshold on validation data, and evaluates once on a later held-out period.</p></details>
           <details><summary>4 · Saved pipeline and explanations</summary><p>`models/civicsense_pipeline.joblib` combines preprocessing with HistGradientBoosting. `predict.py` scores; `explainability.py` provides SHAP model attributions, not causal effects.</p></details>
-          <details><summary>5 · Operations, monitoring, and interface</summary><p>`batch.py`, `assistant.py`, and `reporting.py` support constrained local workflows. `drift.py` compares distributions to training-only references. `app.py` provides ten workspaces for human review.</p></details>
-          <details><summary>6 · Reproducibility and delivery</summary><p>The executed notebook explains the workflow, pytest/Ruff/AppTest check behavior, and `scripts/build_delivery.py` creates public-redacted reports and a sanitized local archive. Private roster material is never included.</p></details>
+          <details><summary>5 · Operations, monitoring, and interface</summary><p>`batch.py`, `assistant.py`, and `reporting.py` support constrained local workflows. `drift.py` compares distributions to training-only references. `app.py` groups human-review tasks into five intuitive tabs.</p></details>
+          <details><summary>6 · Reproducibility and delivery</summary><p>The executed notebook explains the workflow, pytest verifies behavior, and `scripts/build_delivery.py` creates the two master report formats and full project archive. Personal student identifiers are not part of public files.</p></details>
         </div>
         <div class="card">
           <h3>Evidence snapshot</h3>
@@ -282,8 +343,9 @@
           </div>
         </div>
       </section>
+      </section>
     </main>
-    <footer class="footer">CivicSense AI · Offline learning companion · No network calls or external libraries</footer>
+    <footer class="footer">CivicSense AI · Offline learning companion · CivicSense AI project team · Individual student identifiers are not included</footer>
   </div>
 
   <script>
@@ -340,7 +402,7 @@
       ["Explainability and governance","How is drift measured?","Numeric features and model scores are compared using fixed-bin PSI, while categorical distributions use total variation distance. The reference is built from the training partition."],
       ["Explainability and governance","Does critical drift prove the model is failing?","No. It indicates a distribution shift under descriptive thresholds. It does not prove degraded accuracy or trigger retraining by itself."],
       ["Explainability and governance","Is the equity audit a fairness certification?","No. Borough and agency slices are descriptive comparisons that may reflect case mix, data coverage, or operational capacity. They do not establish fairness or parity."],
-      ["Explainability and governance","How does the project limit privacy exposure?","The public report contains aggregates, model inputs omit exact location/identifiers, and raw data, student IDs, names, and the private report are excluded from public artifacts."],
+      ["Explainability and governance","How does the project limit privacy exposure?","The delivery includes a bounded NYC Open Data acquisition, so review the publisher's terms and assess its public source fields before redistribution. The model feature contract and screenshots omit request identifiers and precise locations; student IDs and private academic roster files are not included."],
       ["Explainability and governance","Is the AI assistant generative?","No. It is a deterministic offline parser and local analytics interface for supported questions; it does not call an LLM or require an API key."],
       ["Product and limitations","What can the operations queue do?","It validates and scores supported records, sorts them by uncalibrated score, shows reason-code/support cues, and exports constrained batch results for human review."],
       ["Product and limitations","What does the threshold slider change?","It changes the classification/queue operating point and the displayed trade-off. It does not change model training or turn a score into a probability."],
@@ -354,12 +416,23 @@
     let knowCount = 0;
     let reviewCount = 0;
 
+    function showScreen(screenId) {
+      document.querySelectorAll(".nav button").forEach((item) => {
+        item.removeAttribute("aria-current");
+        if (item.dataset.screen === screenId) item.setAttribute("aria-current", "page");
+      });
+      document.querySelectorAll(".screen").forEach((screen) => {
+        screen.classList.toggle("active", screen.id === screenId);
+      });
+    }
+
     document.querySelectorAll(".nav button").forEach((button) => {
       button.addEventListener("click", () => {
-        document.querySelectorAll(".nav button").forEach((item) => item.removeAttribute("aria-current"));
-        button.setAttribute("aria-current", "page");
-        document.querySelectorAll(".screen").forEach((screen) => screen.classList.toggle("active", screen.id === button.dataset.screen));
+        showScreen(button.dataset.screen);
       });
+    });
+    document.querySelectorAll("[data-go]").forEach((button) => {
+      button.addEventListener("click", () => showScreen(button.dataset.go));
     });
 
     const caseSelect = $("case-select");

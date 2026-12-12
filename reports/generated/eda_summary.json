@@ -1,0 +1,605 @@
+{
+  "rows": 53000,
+  "resolved_rows": 49623,
+  "target_prevalence": 0.05358402353747254,
+  "quality": {
+    "rows_received": 53000,
+    "rows_after_duplicate_removal": 53000,
+    "duplicate_request_ids_removed": 0,
+    "missing_request_ids": 0,
+    "missing_values_before_cleaning": {
+      "unique_key": 0,
+      "created_date": 0,
+      "closed_date": 3377,
+      "due_date": 52926,
+      "agency": 0,
+      "agency_name": 0,
+      "complaint_type": 0,
+      "descriptor": 2580,
+      "location_type": 5391,
+      "incident_zip": 497,
+      "borough": 63,
+      "status": 0,
+      "resolution_description": 5010,
+      "resolution_action_updated_date": 3072,
+      "open_data_channel_type": 0,
+      "latitude": 691,
+      "longitude": 691
+    },
+    "missing_created_date": 0,
+    "missing_closed_date_right_censored": 3377,
+    "closed_before_created_invalid": 0,
+    "invalid_coordinate_values": 0,
+    "eligible_resolved_records": 49623,
+    "excluded_from_supervised_outcome": 3377,
+    "target_definition": "closed more than 30 calendar days after creation",
+    "missing_created_date_pct": 0.0,
+    "right_censored_pct": 0.06371698113207547,
+    "duplicate_request_ids_pct": 0.0,
+    "date_relationship_invalid_pct": 0.0,
+    "borough_counts": {
+      "BROOKLYN": 15248,
+      "QUEENS": 12797,
+      "BRONX": 12045,
+      "MANHATTAN": 10825,
+      "STATEN ISLAND": 1955,
+      "Unspecified": 67,
+      "Unknown": 63
+    },
+    "complaint_type_distinct": 189,
+    "agency_distinct": 18,
+    "column_types_after_cleaning": {
+      "unique_key": "string",
+      "created_date": "datetime64[ns]",
+      "closed_date": "datetime64[ns]",
+      "due_date": "datetime64[ns]",
+      "agency": "object",
+      "agency_name": "object",
+      "complaint_type": "object",
+      "descriptor": "object",
+      "location_type": "object",
+      "incident_zip": "float64",
+      "borough": "object",
+      "status": "object",
+      "resolution_description": "object",
+      "resolution_action_updated_date": "datetime64[ns]",
+      "open_data_channel_type": "object",
+      "latitude": "float64",
+      "longitude": "float64",
+      "duration_days": "float64",
+      "sla_breach": "Int64"
+    },
+    "distinct_non_null_values": {
+      "unique_key": 53000,
+      "created_date": 45943,
+      "closed_date": 41586,
+      "due_date": 43,
+      "agency": 18,
+      "agency_name": 18,
+      "complaint_type": 189,
+      "descriptor": 730,
+      "location_type": 103,
+      "incident_zip": 199,
+      "borough": 6,
+      "status": 7,
+      "resolution_description": 438,
+      "resolution_action_updated_date": 37960,
+      "open_data_channel_type": 5,
+      "latitude": 34140,
+      "longitude": 34140
+    },
+    "rare_category_counts_below_25": {
+      "agency": 4,
+      "complaint_type": 85,
+      "borough": 0,
+      "location_type": 65,
+      "open_data_channel_type": 1
+    },
+    "resolution_duration_summary_days": {
+      "min": 0.0,
+      "median": 0.07361111111111111,
+      "q1": 0.02060763888888889,
+      "q3": 1.742957175925926,
+      "max": 2252.625
+    }
+  },
+  "findings": [
+    {
+      "finding": "Resolution outcomes differ substantially by complaint type.",
+      "evidence": "Among categories with at least 100 valid resolved cases, Food Establishment had an observed over-30-day rate of 99.3% (n=152); Sanitation Condition had 0.0% (n=112).",
+      "interpretation": "Complaint type is a candidate intake-time predictor; the contrast is descriptive and may reflect different case mixes or operating practices.",
+      "operational_relevance": "A queue should retain the complaint category as context and should not treat historical rates as agency service guarantees."
+    },
+    {
+      "finding": "Observed benchmark rates vary across boroughs in this sample.",
+      "evidence": "MANHATTAN had 6.7% (n=10,061) versus BRONX at 4.2% (n=11,251); only groups with at least 100 cases are included.",
+      "interpretation": "Location may add predictive signal, but this comparison is not causal and must be checked for sample-selection and subgroup-performance effects.",
+      "operational_relevance": "Borough can provide queue context; report subgroup errors before using location-based prioritization."
+    },
+    {
+      "finding": "Creation weekday/weekend groups show different sample rates.",
+      "evidence": "Weekday requests: 5.5% over the benchmark (n=37,225); weekend requests: 5.0% (n=12,398).",
+      "interpretation": "Creation-time calendar features may capture demand and service scheduling patterns, but the difference may be confounded by complaint mix.",
+      "operational_relevance": "Weekday, hour, and month features are included as creation-time candidates; the temporal holdout is needed to assess stability."
+    }
+  ],
+  "complaint_type_rates": [
+    {
+      "complaint_type": "Food Establishment",
+      "resolved_requests": 152,
+      "over_30_day_rate": 0.993421052631579
+    },
+    {
+      "complaint_type": "New Tree Request",
+      "resolved_requests": 190,
+      "over_30_day_rate": 0.8894736842105263
+    },
+    {
+      "complaint_type": "For Hire Vehicle Complaint",
+      "resolved_requests": 177,
+      "over_30_day_rate": 0.8361581920903954
+    },
+    {
+      "complaint_type": "Building/Use",
+      "resolved_requests": 209,
+      "over_30_day_rate": 0.7464114832535885
+    },
+    {
+      "complaint_type": "Graffiti",
+      "resolved_requests": 126,
+      "over_30_day_rate": 0.6984126984126984
+    },
+    {
+      "complaint_type": "Overgrown Tree/Branches",
+      "resolved_requests": 110,
+      "over_30_day_rate": 0.5727272727272728
+    },
+    {
+      "complaint_type": "Maintenance or Facility",
+      "resolved_requests": 173,
+      "over_30_day_rate": 0.5606936416184971
+    },
+    {
+      "complaint_type": "Elevator",
+      "resolved_requests": 177,
+      "over_30_day_rate": 0.4858757062146893
+    },
+    {
+      "complaint_type": "Noise - Helicopter",
+      "resolved_requests": 423,
+      "over_30_day_rate": 0.47754137115839246
+    },
+    {
+      "complaint_type": "APPLIANCE",
+      "resolved_requests": 160,
+      "over_30_day_rate": 0.33125
+    },
+    {
+      "complaint_type": "Damaged Tree",
+      "resolved_requests": 234,
+      "over_30_day_rate": 0.2948717948717949
+    },
+    {
+      "complaint_type": "General Construction/Plumbing",
+      "resolved_requests": 288,
+      "over_30_day_rate": 0.23958333333333334
+    },
+    {
+      "complaint_type": "GENERAL",
+      "resolved_requests": 232,
+      "over_30_day_rate": 0.23706896551724138
+    },
+    {
+      "complaint_type": "WATER LEAK",
+      "resolved_requests": 321,
+      "over_30_day_rate": 0.22429906542056074
+    },
+    {
+      "complaint_type": "UNSANITARY CONDITION",
+      "resolved_requests": 817,
+      "over_30_day_rate": 0.2178702570379437
+    },
+    {
+      "complaint_type": "DOOR/WINDOW",
+      "resolved_requests": 328,
+      "over_30_day_rate": 0.21036585365853658
+    },
+    {
+      "complaint_type": "FLOORING/STAIRS",
+      "resolved_requests": 190,
+      "over_30_day_rate": 0.19473684210526315
+    },
+    {
+      "complaint_type": "PLUMBING",
+      "resolved_requests": 615,
+      "over_30_day_rate": 0.18699186991869918
+    },
+    {
+      "complaint_type": "ELECTRIC",
+      "resolved_requests": 294,
+      "over_30_day_rate": 0.17687074829931973
+    },
+    {
+      "complaint_type": "PAINT/PLASTER",
+      "resolved_requests": 359,
+      "over_30_day_rate": 0.16991643454038996
+    },
+    {
+      "complaint_type": "Street Light Condition",
+      "resolved_requests": 388,
+      "over_30_day_rate": 0.15979381443298968
+    },
+    {
+      "complaint_type": "Sidewalk Condition",
+      "resolved_requests": 147,
+      "over_30_day_rate": 0.08163265306122448
+    },
+    {
+      "complaint_type": "Consumer Complaint",
+      "resolved_requests": 405,
+      "over_30_day_rate": 0.07160493827160494
+    },
+    {
+      "complaint_type": "Missed Collection",
+      "resolved_requests": 203,
+      "over_30_day_rate": 0.06896551724137931
+    },
+    {
+      "complaint_type": "Illegal Dumping",
+      "resolved_requests": 242,
+      "over_30_day_rate": 0.06611570247933884
+    },
+    {
+      "complaint_type": "Dirty Conditions",
+      "resolved_requests": 144,
+      "over_30_day_rate": 0.05555555555555555
+    },
+    {
+      "complaint_type": "Rodent",
+      "resolved_requests": 514,
+      "over_30_day_rate": 0.05058365758754864
+    },
+    {
+      "complaint_type": "Traffic Signal Condition",
+      "resolved_requests": 541,
+      "over_30_day_rate": 0.04436229205175601
+    },
+    {
+      "complaint_type": "Obstruction",
+      "resolved_requests": 103,
+      "over_30_day_rate": 0.02912621359223301
+    },
+    {
+      "complaint_type": "Sewer",
+      "resolved_requests": 228,
+      "over_30_day_rate": 0.021929824561403508
+    },
+    {
+      "complaint_type": "Water System",
+      "resolved_requests": 995,
+      "over_30_day_rate": 0.018090452261306532
+    },
+    {
+      "complaint_type": "Street Condition",
+      "resolved_requests": 617,
+      "over_30_day_rate": 0.01620745542949757
+    },
+    {
+      "complaint_type": "Dirty Condition",
+      "resolved_requests": 386,
+      "over_30_day_rate": 0.012953367875647668
+    },
+    {
+      "complaint_type": "Noise",
+      "resolved_requests": 666,
+      "over_30_day_rate": 0.006006006006006006
+    },
+    {
+      "complaint_type": "Encampment",
+      "resolved_requests": 343,
+      "over_30_day_rate": 0.0058309037900874635
+    },
+    {
+      "complaint_type": "NonCompliance with Phased Reopening",
+      "resolved_requests": 179,
+      "over_30_day_rate": 0.00558659217877095
+    },
+    {
+      "complaint_type": "Homeless Person Assistance",
+      "resolved_requests": 288,
+      "over_30_day_rate": 0.003472222222222222
+    },
+    {
+      "complaint_type": "Noise - Commercial",
+      "resolved_requests": 1652,
+      "over_30_day_rate": 0.0006053268765133172
+    },
+    {
+      "complaint_type": "Request Large Bulky Item Collection",
+      "resolved_requests": 1769,
+      "over_30_day_rate": 0.0005652911249293386
+    },
+    {
+      "complaint_type": "Noise - Street/Sidewalk",
+      "resolved_requests": 4773,
+      "over_30_day_rate": 0.00020951183741881415
+    },
+    {
+      "complaint_type": "Noise - Residential",
+      "resolved_requests": 9700,
+      "over_30_day_rate": 0.00010309278350515464
+    },
+    {
+      "complaint_type": "Derelict Vehicles",
+      "resolved_requests": 416,
+      "over_30_day_rate": 0.0
+    },
+    {
+      "complaint_type": "Drug Activity",
+      "resolved_requests": 149,
+      "over_30_day_rate": 0.0
+    },
+    {
+      "complaint_type": "Air Quality",
+      "resolved_requests": 136,
+      "over_30_day_rate": 0.0
+    },
+    {
+      "complaint_type": "Abandoned Vehicle",
+      "resolved_requests": 615,
+      "over_30_day_rate": 0.0
+    },
+    {
+      "complaint_type": "Blocked Driveway",
+      "resolved_requests": 2838,
+      "over_30_day_rate": 0.0
+    },
+    {
+      "complaint_type": "Animal-Abuse",
+      "resolved_requests": 122,
+      "over_30_day_rate": 0.0
+    },
+    {
+      "complaint_type": "HEAT/HOT WATER",
+      "resolved_requests": 2338,
+      "over_30_day_rate": 0.0
+    },
+    {
+      "complaint_type": "Noise - Vehicle",
+      "resolved_requests": 1525,
+      "over_30_day_rate": 0.0
+    },
+    {
+      "complaint_type": "Non-Emergency Police Matter",
+      "resolved_requests": 754,
+      "over_30_day_rate": 0.0
+    },
+    {
+      "complaint_type": "Lead",
+      "resolved_requests": 126,
+      "over_30_day_rate": 0.0
+    },
+    {
+      "complaint_type": "Illegal Parking",
+      "resolved_requests": 6229,
+      "over_30_day_rate": 0.0
+    },
+    {
+      "complaint_type": "Illegal Fireworks",
+      "resolved_requests": 1674,
+      "over_30_day_rate": 0.0
+    },
+    {
+      "complaint_type": "Noise - Park",
+      "resolved_requests": 242,
+      "over_30_day_rate": 0.0
+    },
+    {
+      "complaint_type": "Sanitation Condition",
+      "resolved_requests": 112,
+      "over_30_day_rate": 0.0
+    }
+  ],
+  "borough_rates": [
+    {
+      "borough": "MANHATTAN",
+      "resolved_requests": 10061,
+      "over_30_day_rate": 0.0666931716529172
+    },
+    {
+      "borough": "BROOKLYN",
+      "resolved_requests": 14284,
+      "over_30_day_rate": 0.054816577989358725
+    },
+    {
+      "borough": "QUEENS",
+      "resolved_requests": 12047,
+      "over_30_day_rate": 0.05362330870756205
+    },
+    {
+      "borough": "STATEN ISLAND",
+      "resolved_requests": 1855,
+      "over_30_day_rate": 0.04366576819407008
+    },
+    {
+      "borough": "BRONX",
+      "resolved_requests": 11251,
+      "over_30_day_rate": 0.04168518353924096
+    }
+  ],
+  "weekpart_rates": [
+    {
+      "created_weekpart": "Weekday",
+      "resolved_requests": 37225,
+      "over_30_day_rate": 0.0548556077904634
+    },
+    {
+      "created_weekpart": "Weekend",
+      "resolved_requests": 12398,
+      "over_30_day_rate": 0.0497660913050492
+    }
+  ],
+  "multivariate_combinations": [
+    {
+      "complaint_type": "Noise - Helicopter",
+      "borough": "MANHATTAN",
+      "resolved_requests": 331,
+      "over_30_day_rate": 0.3987915407854985
+    },
+    {
+      "complaint_type": "WATER LEAK",
+      "borough": "BRONX",
+      "resolved_requests": 100,
+      "over_30_day_rate": 0.31
+    },
+    {
+      "complaint_type": "UNSANITARY CONDITION",
+      "borough": "MANHATTAN",
+      "resolved_requests": 183,
+      "over_30_day_rate": 0.25136612021857924
+    },
+    {
+      "complaint_type": "UNSANITARY CONDITION",
+      "borough": "QUEENS",
+      "resolved_requests": 142,
+      "over_30_day_rate": 0.21830985915492956
+    },
+    {
+      "complaint_type": "PAINT/PLASTER",
+      "borough": "BRONX",
+      "resolved_requests": 129,
+      "over_30_day_rate": 0.21705426356589147
+    },
+    {
+      "complaint_type": "UNSANITARY CONDITION",
+      "borough": "BRONX",
+      "resolved_requests": 234,
+      "over_30_day_rate": 0.2094017094017094
+    },
+    {
+      "complaint_type": "UNSANITARY CONDITION",
+      "borough": "BROOKLYN",
+      "resolved_requests": 240,
+      "over_30_day_rate": 0.20833333333333334
+    },
+    {
+      "complaint_type": "PLUMBING",
+      "borough": "MANHATTAN",
+      "resolved_requests": 106,
+      "over_30_day_rate": 0.19811320754716982
+    },
+    {
+      "complaint_type": "PLUMBING",
+      "borough": "BROOKLYN",
+      "resolved_requests": 172,
+      "over_30_day_rate": 0.19767441860465115
+    },
+    {
+      "complaint_type": "Street Light Condition",
+      "borough": "QUEENS",
+      "resolved_requests": 134,
+      "over_30_day_rate": 0.1791044776119403
+    },
+    {
+      "complaint_type": "PLUMBING",
+      "borough": "BRONX",
+      "resolved_requests": 271,
+      "over_30_day_rate": 0.17343173431734318
+    },
+    {
+      "complaint_type": "Street Light Condition",
+      "borough": "BROOKLYN",
+      "resolved_requests": 125,
+      "over_30_day_rate": 0.168
+    },
+    {
+      "complaint_type": "General Construction/Plumbing",
+      "borough": "BROOKLYN",
+      "resolved_requests": 105,
+      "over_30_day_rate": 0.1523809523809524
+    },
+    {
+      "complaint_type": "DOOR/WINDOW",
+      "borough": "BROOKLYN",
+      "resolved_requests": 129,
+      "over_30_day_rate": 0.14728682170542637
+    },
+    {
+      "complaint_type": "ELECTRIC",
+      "borough": "BROOKLYN",
+      "resolved_requests": 114,
+      "over_30_day_rate": 0.12280701754385964
+    },
+    {
+      "complaint_type": "WATER LEAK",
+      "borough": "BROOKLYN",
+      "resolved_requests": 110,
+      "over_30_day_rate": 0.11818181818181818
+    },
+    {
+      "complaint_type": "PAINT/PLASTER",
+      "borough": "BROOKLYN",
+      "resolved_requests": 103,
+      "over_30_day_rate": 0.0970873786407767
+    },
+    {
+      "complaint_type": "Consumer Complaint",
+      "borough": "BROOKLYN",
+      "resolved_requests": 127,
+      "over_30_day_rate": 0.09448818897637795
+    },
+    {
+      "complaint_type": "Consumer Complaint",
+      "borough": "QUEENS",
+      "resolved_requests": 101,
+      "over_30_day_rate": 0.0891089108910891
+    },
+    {
+      "complaint_type": "Water System",
+      "borough": "QUEENS",
+      "resolved_requests": 152,
+      "over_30_day_rate": 0.07236842105263158
+    },
+    {
+      "complaint_type": "Traffic Signal Condition",
+      "borough": "QUEENS",
+      "resolved_requests": 136,
+      "over_30_day_rate": 0.0661764705882353
+    },
+    {
+      "complaint_type": "Traffic Signal Condition",
+      "borough": "BROOKLYN",
+      "resolved_requests": 181,
+      "over_30_day_rate": 0.055248618784530384
+    },
+    {
+      "complaint_type": "Rodent",
+      "borough": "BROOKLYN",
+      "resolved_requests": 176,
+      "over_30_day_rate": 0.05113636363636364
+    },
+    {
+      "complaint_type": "Street Condition",
+      "borough": "BROOKLYN",
+      "resolved_requests": 181,
+      "over_30_day_rate": 0.03314917127071823
+    },
+    {
+      "complaint_type": "Water System",
+      "borough": "BROOKLYN",
+      "resolved_requests": 190,
+      "over_30_day_rate": 0.031578947368421054
+    }
+  ],
+  "engineered_features": [
+    "created_hour",
+    "created_weekday",
+    "created_month",
+    "created_is_weekend",
+    "agency",
+    "complaint_type",
+    "borough",
+    "location_type",
+    "open_data_channel_type"
+  ]
+}

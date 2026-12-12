@@ -1,0 +1,162 @@
+{
+  "dataset_id": "erm2-nwe9",
+  "dataset_title": "311 Service Requests from 2020 to Present",
+  "publisher": "NYC Open Data / City of New York",
+  "dataset_url": "https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9",
+  "api_url": "https://data.cityofnewyork.us/resource/erm2-nwe9.json",
+  "retrieved_at": "2026-12-12T03:00:43.288550+02:00",
+  "retrieval_method": "Socrata API, selected columns and bounded quarter windows",
+  "rows_per_quarter_limit": 2500,
+  "recent_open_rows_limit": 3000,
+  "rows_before_duplicate_removal": 53000,
+  "duplicate_request_ids_removed": 0,
+  "rows_saved": 53000,
+  "selected_columns": [
+    "unique_key",
+    "created_date",
+    "closed_date",
+    "due_date",
+    "agency",
+    "agency_name",
+    "complaint_type",
+    "descriptor",
+    "location_type",
+    "incident_zip",
+    "borough",
+    "status",
+    "resolution_description",
+    "resolution_action_updated_date",
+    "open_data_channel_type",
+    "latitude",
+    "longitude"
+  ],
+  "windows": [
+    {
+      "start": "2020-01-01T00:00:00",
+      "end_exclusive": "2020-04-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2020-04-01T00:00:00",
+      "end_exclusive": "2020-07-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2020-07-01T00:00:00",
+      "end_exclusive": "2020-10-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2020-10-01T00:00:00",
+      "end_exclusive": "2021-01-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2021-01-01T00:00:00",
+      "end_exclusive": "2021-04-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2021-04-01T00:00:00",
+      "end_exclusive": "2021-07-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2021-07-01T00:00:00",
+      "end_exclusive": "2021-10-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2021-10-01T00:00:00",
+      "end_exclusive": "2022-01-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2022-01-01T00:00:00",
+      "end_exclusive": "2022-04-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2022-04-01T00:00:00",
+      "end_exclusive": "2022-07-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2022-07-01T00:00:00",
+      "end_exclusive": "2022-10-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2022-10-01T00:00:00",
+      "end_exclusive": "2023-01-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2023-01-01T00:00:00",
+      "end_exclusive": "2023-04-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2023-04-01T00:00:00",
+      "end_exclusive": "2023-07-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2023-07-01T00:00:00",
+      "end_exclusive": "2023-10-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2023-10-01T00:00:00",
+      "end_exclusive": "2024-01-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2024-01-01T00:00:00",
+      "end_exclusive": "2024-04-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2024-04-01T00:00:00",
+      "end_exclusive": "2024-07-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2024-07-01T00:00:00",
+      "end_exclusive": "2024-10-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2024-10-01T00:00:00",
+      "end_exclusive": "2025-01-01T00:00:00",
+      "rows_returned": 2500,
+      "selection": "latest creation timestamps in quarter, capped by row limit"
+    },
+    {
+      "start": "2026-11-12T03:00:43.092761",
+      "end_exclusive": "2026-12-12T03:00:43.092761",
+      "rows_returned": 3000,
+      "selection": "latest currently open requests from the trailing 30 days"
+    }
+  ],
+  "selection_limitations": "This is a capped, deterministic end-of-quarter sample, not a random or citywide-representative sample. The separate open-case slice is limited to recent requests and is not used as labeled training data."
+}

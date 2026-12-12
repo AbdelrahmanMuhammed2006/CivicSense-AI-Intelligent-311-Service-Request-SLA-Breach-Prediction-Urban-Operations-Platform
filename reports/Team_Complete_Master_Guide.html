@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Complete Master Guide</title>
+<style>
+@page { size: letter; margin: 0.65in; }
+:root { color-scheme: light; font-family: Inter, "Segoe UI", Arial, sans-serif; color: #172033; background: #f8fafc; }
+body { max-width: 1050px; margin: 2rem auto; padding: 2.5rem; background: white; border: 1px solid #dbe5ef; border-radius: 14px; line-height: 1.65; }
+h1, h2, h3 { color: #0b2942; line-height: 1.25; }
+h1 { font-size: 2rem; border-bottom: 3px solid #38bdf8; padding-bottom: .65rem; }
+h2 { font-size: 1.45rem; margin-top: 2rem; }
+h3 { font-size: 1.12rem; margin-top: 1.5rem; }
+a { color: #0369a1; }
+img { display: block; max-width: 100%; max-height: 680px; height: auto; margin: 1rem auto; object-fit: contain; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .93rem; }
+th, td { border: 1px solid #cbd5e1; padding: .55rem .65rem; text-align: left; vertical-align: top; }
+th { background: #e0f2fe; color: #0b2942; }
+blockquote { border-left: 4px solid #38bdf8; padding: .2rem 1rem; margin-left: 0; color: #475569; }
+code { background: #f1f5f9; padding: .12rem .28rem; border-radius: 4px; }
+pre { overflow-wrap: anywhere; white-space: pre-wrap; background: #f1f5f9; padding: 1rem; border-radius: 8px; }
+@media print { body { max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; } }
+</style>
+</head>
+<body>
+<main><h1>CivicSense AI</h1>
+<h2>Team Complete Master Guide &amp; Visual Manual</h2>
+<ul>
+<li><strong>Product:</strong> CivicSense AI — Intelligent 311 Service Request SLA-Breach Prediction &amp; Urban Operations Platform</li>
+<li><strong>Idea:</strong> 03 — 311 Service Request SLA-Breach Risk</li>
+<li><strong>Domain:</strong> Smart Cities &amp; Mobility</li>
+<li><strong>Public team credit:</strong> CivicSense AI project team</li>
+</ul>
+<blockquote>
+<p><strong>Public-copy privacy note:</strong> Student names and IDs are withheld as sensitive educational identifiers. Institution, faculty/course, instructor/TA, and group details are not reproduced here; no missing academic details are invented. Use the authorized academic submission materials for any required cover-page fields.</p>
+</blockquote>
+<h2>1. Project walkthrough, civic use case, data, and software sources</h2>
+<p>CivicSense AI is a local research prototype for asking whether information already available when an NYC 311 request is created can help order a human-review queue. It scores records with a saved ML pipeline, provides model explanations and support warnings, and lets analysts compare aggregate patterns. It is not connected to a city workflow and does not change or dispatch a case.</p>
+<p>The target is a <strong>project research benchmark</strong>: among valid resolved cases, a breach is a closure strictly more than 30 elapsed calendar days after creation. That is not an official NYC SLA. Open records are right-censored and their eventual outcomes are unknown. The model score is uncalibrated; SHAP is associational, not causal.</p>
+<h3>Dataset source and local path</h3>
+<ul>
+<li><strong>Publisher:</strong> NYC Open Data.</li>
+<li><strong>Dataset:</strong> 311 Service Requests from 2020 to Present, ID <code>erm2-nwe9</code>.</li>
+<li><strong>Dataset URL:</strong> <a href="https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9">https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9</a></li>
+<li><strong>API metadata:</strong> <a href="https://dev.socrata.com/foundry/data.cityofnewyork.us/erm2-nwe9">https://dev.socrata.com/foundry/data.cityofnewyork.us/erm2-nwe9</a></li>
+<li><strong>Bundled CSV:</strong> <code>data/raw/nyc_311_sample.csv</code></li>
+<li><strong>Manifest:</strong> <code>data/raw/nyc_311_sample.metadata.json</code></li>
+<li><strong>Size/cohort:</strong> 53,000 acquired rows; 49,623 valid resolved outcomes and 3,377 open/right-censored outcomes.</li>
+</ul>
+<p>The CSV is a bounded deterministic sample, not the complete city dataset and not a random representative sample. The local bundle includes the data needed to inspect and reproduce the project workflow; consult NYC Open Data's current terms before redistribution beyond this project.</p>
+<h3>Model and data boundaries</h3>
+<p>The saved artifact is <code>models/civicsense_pipeline.joblib</code>, a fitted scikit-learn pipeline with <code>ColumnTransformer</code> and <code>HistGradientBoostingClassifier</code>. Its nine model inputs are four time features (<code>created_hour</code>, <code>created_weekday</code>, <code>created_month</code>, <code>created_is_weekend</code>) and five intake categories (<code>agency</code>, <code>complaint_type</code>, <code>borough</code>, <code>location_type</code>, <code>open_data_channel_type</code>). Closure date, status, resolution text, <code>due_date</code>, elapsed duration, identifiers, precise coordinates, and other non-approved fields are excluded from model inputs.</p>
+<h3>Main software sources</h3>
+<table>
+<thead>
+<tr>
+  <th>Software</th>
+  <th>Use</th>
+  <th>Official reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Python</td>
+  <td>Application and ML runtime</td>
+  <td><a href="https://www.python.org/">https://www.python.org/</a></td>
+</tr>
+<tr>
+  <td>Pandas / NumPy</td>
+  <td>Data transformations and analysis</td>
+  <td><a href="https://pandas.pydata.org/">https://pandas.pydata.org/</a> · <a href="https://numpy.org/">https://numpy.org/</a></td>
+</tr>
+<tr>
+  <td>scikit-learn / joblib</td>
+  <td>Fitted pipeline, evaluation, serialization</td>
+  <td><a href="https://scikit-learn.org/">https://scikit-learn.org/</a> · <a href="https://joblib.readthedocs.io/">https://joblib.readthedocs.io/</a></td>
+</tr>
+<tr>
+  <td>SHAP</td>
+  <td>Model attribution</td>
+  <td><a href="https://shap.readthedocs.io/">https://shap.readthedocs.io/</a></td>
+</tr>
+<tr>
+  <td>Streamlit</td>
+  <td>Interactive local application</td>
+  <td><a href="https://docs.streamlit.io/">https://docs.streamlit.io/</a></td>
+</tr>
+<tr>
+  <td>Plotly / PyDeck</td>
+  <td>Charts and spatial visualization</td>
+  <td><a href="https://plotly.com/python/">https://plotly.com/python/</a> · <a href="https://deckgl.readthedocs.io/">https://deckgl.readthedocs.io/</a></td>
+</tr>
+<tr>
+  <td>Jupyter / nbformat</td>
+  <td>Notebook and reproducibility</td>
+  <td><a href="https://jupyter.org/">https://jupyter.org/</a> · <a href="https://nbformat.readthedocs.io/">https://nbformat.readthedocs.io/</a></td>
+</tr>
+<tr>
+  <td>pytest / Ruff</td>
+  <td>Tests and static checks</td>
+  <td><a href="https://docs.pytest.org/">https://docs.pytest.org/</a> · <a href="https://docs.astral.sh/ruff/">https://docs.astral.sh/ruff/</a></td>
+</tr>
+<tr>
+  <td>ReportLab / Mistune</td>
+  <td>Styled PDF and Markdown-to-HTML generation</td>
+  <td><a href="https://www.reportlab.com/docs/reportlab-userguide.pdf">https://www.reportlab.com/docs/reportlab-userguide.pdf</a> · <a href="https://mistune.lepture.com/">https://mistune.lepture.com/</a></td>
+</tr>
+</tbody>
+</table>
+<h2>2. Notebook guide: eight sections and four execution environments</h2>
+<p>The executed notebook is <code>notebooks/CivicSense_AI_End_to_End_Pipeline.ipynb</code>. It uses the project dataset and saved pipeline and is organized into eight ML engineering sections:</p>
+<ol>
+<li>Problem formulation, municipal context, and pre-registered success criteria.</li>
+<li>Data ingestion, schema contract, and creation-time leakage firewall.</li>
+<li>Quality audit, missingness, and outlier diagnostics without blind row deletion.</li>
+<li>Evidence-driven exploratory data analysis.</li>
+<li>Timestamp-grouped chronological model training and validation.</li>
+<li>Candidate comparison, held-out evaluation, threshold selection, and calibration diagnostics.</li>
+<li>SHAP explanation and reason-code interpretation.</li>
+<li>Governance, limitations, reproducibility, and future validation.</li>
+</ol>
+<p>Each analytical section follows the defense rubric: <strong>What / Why / Output / Interpretation / Benefit / Limitations</strong>. Run notebook cells top-to-bottom; do not treat the notebook as a substitute for an official SLA definition or deployment review.</p>
+<h3>VS Code</h3>
+<ol>
+<li><p>Open the repository root in VS Code and select a Python 3.11 or 3.12 interpreter.</p>
+</li>
+<li><p>Create and activate the environment:</p>
+<pre><code class="language-powershell">py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+</code></pre>
+</li>
+<li><p>Open <code>notebooks/CivicSense_AI_End_to_End_Pipeline.ipynb</code>, choose the <code>.venv</code> kernel, and use <strong>Run All</strong>.</p>
+</li>
+</ol>
+<h3>JupyterLab</h3>
+<pre><code class="language-powershell">python -m pip install -r requirements.txt
+python -m jupyter lab
+</code></pre>
+<p>Open the notebook from the project root, choose the project environment kernel, and run all cells.</p>
+<h3>Classic Jupyter Notebook</h3>
+<pre><code class="language-powershell">python -m pip install -r requirements.txt
+python -m jupyter notebook
+</code></pre>
+<p>Open <code>notebooks/CivicSense_AI_End_to_End_Pipeline.ipynb</code> and select <strong>Kernel → Restart &amp; Run All</strong>.</p>
+<h3>Google Colab</h3>
+<p>The repository includes the bounded CSV. Clone the public repository into a Colab runtime and install its requirements:</p>
+<pre><code class="language-python">!git clone https://github.com/AbdelrahmanMuhammed2006/CivicSense-AI-Intelligent-311-Service-Request-SLA-Breach-Prediction-Urban-Operations-Platform.git
+%cd CivicSense-AI-Intelligent-311-Service-Request-SLA-Breach-Prediction-Urban-Operations-Platform
+!pip install -r requirements.txt
+</code></pre>
+<p>Upload/open <code>notebooks/CivicSense_AI_End_to_End_Pipeline.ipynb</code>, set the working directory to the cloned repository root, and run all cells. Cloud runtime package versions can differ; record any version or reproducibility deviation rather than silently changing the evidence.</p>
+<h2>3. Five-tab screen-by-screen and button-by-button manual</h2>
+<p>Screenshots below were captured from the running Streamlit app, not fabricated mockups.</p>
+<h3>Tab 1 — Home &amp; Project Overview</h3>
+<p><img src="ui_screenshots/01_home_overview.png" alt="Home and Project Overview" /></p>
+<table>
+<thead>
+<tr>
+  <th>Control or panel</th>
+  <th>What it does</th>
+  <th>Python backend</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>New Here? guide</td>
+  <td>Explains the five-step workflow and scientific limits.</td>
+  <td><code>src/civicsense/ui.py:render_hero_command_banner</code></td>
+</tr>
+<tr>
+  <td>Total tickets / historical benchmark / F1 and PR-AUC / highest-delay borough</td>
+  <td>Summarizes the filtered local sample and saved evaluation evidence.</td>
+  <td><code>app.py</code> dashboard; <code>src/civicsense.data</code>; <code>reports/generated/model_metrics.json</code></td>
+</tr>
+<tr>
+  <td>Portfolio signals and charts</td>
+  <td>Shows resolved coverage, open outcomes, volume, duration, and borough summaries.</td>
+  <td><code>src/civicsense.data:clean_records</code>; Plotly calls in <code>app.py</code></td>
+</tr>
+<tr>
+  <td>Pipeline flow</td>
+  <td>Traces intake through the creation-time firewall, fitted pipeline, SHAP, and human review.</td>
+  <td>Plotly Sankey in <code>app.py</code>; feature contract in <code>src/civicsense/config.py</code></td>
+</tr>
+<tr>
+  <td>Quick-action cards</td>
+  <td>Open the triage queue, ticket simulator, or visual analytics tab.</td>
+  <td><code>app.py:_go_to_section</code></td>
+</tr>
+<tr>
+  <td>Scientific integrity notice</td>
+  <td>Describes the benchmark, calibration, censoring, causality, and human-review boundaries.</td>
+  <td><code>src/civicsense/ui.py:render_hero_command_banner</code></td>
+</tr>
+</tbody>
+</table>
+<h3>Global sidebar controls</h3>
+<table>
+<thead>
+<tr>
+  <th>Control</th>
+  <th>Behavior</th>
+  <th>Backend</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Balanced / Surge / Strict presets</td>
+  <td>Set the review threshold to 0.50 / 0.30 / 0.70.</td>
+  <td><code>app.py</code> session state</td>
+</tr>
+<tr>
+  <td>Risk alert threshold slider</td>
+  <td>Changes a raw-score operating point; it does not retrain or calibrate the model.</td>
+  <td><code>src/civicsense.predict:compute_prediction_telemetry</code>; <code>app.py</code></td>
+</tr>
+<tr>
+  <td>NYC borough filter</td>
+  <td>Filters the currently visible sample and downstream screens.</td>
+  <td><code>app.py</code> dataframe filter</td>
+</tr>
+</tbody>
+</table>
+<h3>Tab 2 — Priority Triage Queue</h3>
+<p><img src="ui_screenshots/02_triage_queue.png" alt="Priority Triage Queue" /></p>
+<table>
+<thead>
+<tr>
+  <th>Button or control</th>
+  <th>What it does</th>
+  <th>Backend</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Load Standard NYC 311 Sample</td>
+  <td>Scores the currently open sampled requests using the saved pipeline.</td>
+  <td><code>src/civicsense.predict:predict_requests</code></td>
+</tr>
+<tr>
+  <td>Simulate Weekend Surge Load</td>
+  <td>Builds a visibly labeled 100-row what-if scenario from sampled intake records and shifts the time to Saturday at 21:00; it is not operational evidence.</td>
+  <td><code>app.py</code>; <code>src/civicsense.data:make_features</code></td>
+</tr>
+<tr>
+  <td>Filter Critical Risk Only (≥75%)</td>
+  <td>Loads open cases and shows scores at or above the fixed 0.75 critical display cutoff.</td>
+  <td><code>src/civicsense.predict:compute_prediction_telemetry</code></td>
+</tr>
+<tr>
+  <td>Natural-language supervisor command</td>
+  <td>Parses supported borough, complaint, risk, time, and weekend filters.</td>
+  <td><code>src/civicsense.assistant:parse_natural_language_triage_query</code></td>
+</tr>
+<tr>
+  <td>Borough filter</td>
+  <td>Narrows the current scored queue.</td>
+  <td><code>app.py</code></td>
+</tr>
+<tr>
+  <td>Crew capacity slider</td>
+  <td>Counts rows within the selected review capacity; it does not estimate prevented breaches.</td>
+  <td><code>app.py</code></td>
+</tr>
+<tr>
+  <td>SHAP reason-code button</td>
+  <td>Computes the three leading local SHAP contributions for up to ten top-scored rows.</td>
+  <td><code>src/civicsense.explainability:shap_explanations</code>, <code>local_shap_reasons</code></td>
+</tr>
+<tr>
+  <td>Inspect a queued request</td>
+  <td>Displays sampled intake facts and training-support warnings.</td>
+  <td><code>src/civicsense.predict:check_input_ood_flags</code></td>
+</tr>
+<tr>
+  <td>Export visible queue</td>
+  <td>Downloads the filtered queue as CSV.</td>
+  <td><code>app.py</code></td>
+</tr>
+<tr>
+  <td>Download human-review plan</td>
+  <td>Downloads a Markdown plan with review capacity and required human verification.</td>
+  <td><code>app.py</code></td>
+</tr>
+<tr>
+  <td>Upload a custom CSV batch</td>
+  <td>Validates <code>created_date</code> and permitted intake fields; returns scored CSV.</td>
+  <td><code>src/civicsense.batch:validate_batch</code>, <code>prediction_export</code></td>
+</tr>
+</tbody>
+</table>
+<h3>Tab 3 — Ticket Risk Simulator</h3>
+<p><img src="ui_screenshots/03_ticket_simulator.png" alt="Ticket Risk Simulator" /></p>
+<table>
+<thead>
+<tr>
+  <th>Button or control</th>
+  <th>What it does</th>
+  <th>Backend</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Bronx Late-Night Heating Crisis</td>
+  <td>Preselects a Bronx heat scenario with late-night creation time.</td>
+  <td><code>app.py</code> scenario preset</td>
+</tr>
+<tr>
+  <td>Manhattan Midday Routine Inquiry</td>
+  <td>Preselects a Manhattan midday scenario.</td>
+  <td><code>app.py</code> scenario preset</td>
+</tr>
+<tr>
+  <td>Queens Saturday Night Noise Surge</td>
+  <td>Preselects a Queens Saturday-night scenario.</td>
+  <td><code>app.py</code> scenario preset</td>
+</tr>
+<tr>
+  <td>Staten Island Borderline Infrastructure Case</td>
+  <td>Preselects a Staten Island street-light scenario.</td>
+  <td><code>app.py</code> scenario preset</td>
+</tr>
+<tr>
+  <td>Borough / complaint / agency / location / channel / date / hour</td>
+  <td>Creates a hypothetical creation-time record and scores it with the unchanged pipeline.</td>
+  <td><code>src.civicsense.data:make_features</code>; <code>src.civicsense.predict:predict_requests</code></td>
+</tr>
+<tr>
+  <td>Estimate research-benchmark risk</td>
+  <td>Runs the saved model and displays its raw, uncalibrated score.</td>
+  <td><code>src.civicsense.predict:predict_requests</code></td>
+</tr>
+<tr>
+  <td>Gauge and threshold marker</td>
+  <td>Displays score on a 0–100 raw-score scale and the active threshold; not a calibrated probability.</td>
+  <td>Plotly Indicator in <code>app.py</code></td>
+</tr>
+<tr>
+  <td>Compare a different hypothetical intake record</td>
+  <td>Compares changed hour/borough values as model sensitivity, not an intervention effect.</td>
+  <td><code>src.civicsense.predict:predict_requests</code></td>
+</tr>
+<tr>
+  <td>Show local SHAP reasons and briefing</td>
+  <td>Renders positive/negative SHAP contributions and a deterministic supervisor briefing.</td>
+  <td><code>src.civicsense.explainability:shap_explanations</code>, <code>local_shap_reasons</code>; <code>src.civicsense.assistant:generate_triage_briefing</code></td>
+</tr>
+<tr>
+  <td>Investigate a Sample Ticket subview</td>
+  <td>Looks up a record in the local sample and displays its outcome state and score.</td>
+  <td><code>app.py</code>; <code>src.civicsense.predict:predict_requests</code></td>
+</tr>
+</tbody>
+</table>
+<h3>Tab 4 — Visual Analytics</h3>
+<p><img src="ui_screenshots/04_analytics_shap.png" alt="Visual Analytics and SHAP" /></p>
+<p>The four analytic view pills are:</p>
+<ol>
+<li><strong>Global Risk Drivers:</strong> click <strong>Compute real global SHAP values</strong>, then use the top-K control and dependence selectors. The explanations use the fitted model and actual sample rows; they describe model behavior, not causes. Backend: <code>src/civicsense.explainability:shap_explanations</code>, <code>global_shap_importance</code>.</li>
+<li><strong>NYC Map &amp; Peak Hours:</strong> switch between the 3D rounded-cell terrain and point map; inspect the weekday-by-hour benchmark heatmap and category volume/rate plot. Coordinates are range-checked and rounded for display. Backend: <code>src.civicsense.ui:build_urban_terrain</code>, data/plot logic in <code>app.py</code>.</li>
+<li><strong>Borough Fairness:</strong> compare borough/agency support, recall, precision, macro F1, false-alarm rate, observed benchmark rate, and predicted-review rate. The view is descriptive, not a fairness certification. Backend: held-out scores in <code>app.py</code>, <code>src.civicsense.train</code>.</li>
+<li><strong>Threshold &amp; Cost:</strong> adjust the global threshold and illustrative review/missed-case costs; inspect confusion matrix, recall, false alarms, workload, ROC/PR, calibration diagnostics, and distribution drift. Savings are hypothetical, not measured. Drift uses training-reference PSI and categorical TVD. Backend: <code>src.civicsense.drift:monitor_drift</code>; <code>src.civicsense.train</code>; <code>app.py</code>.</li>
+</ol>
+<h3>Tab 5 — Complete Guide</h3>
+<p><img src="ui_screenshots/05_guide_viva.png" alt="Complete Guide and Viva" /></p>
+<table>
+<thead>
+<tr>
+  <th>View/control</th>
+  <th>What it contains</th>
+  <th>Backend/source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Dataset &amp; Notebook</td>
+  <td>Exact local paths, Windows and POSIX run commands, and links to the executed notebook.</td>
+  <td><code>app.py</code>; <code>notebooks/CivicSense_AI_End_to_End_Pipeline.ipynb</code></td>
+</tr>
+<tr>
+  <td>Screen-to-Code Map</td>
+  <td>Maps the five screens and global controls to their Python modules.</td>
+  <td><code>app.py</code></td>
+</tr>
+<tr>
+  <td>Team Master Guide</td>
+  <td>Opens and downloads this complete manual.</td>
+  <td><code>docs/Team_Complete_Master_Guide.md</code></td>
+</tr>
+<tr>
+  <td>Data Dictionary</td>
+  <td>Shows the nine allowed features, fitted categories, and leakage firewall.</td>
+  <td><code>src.civicsense.config</code>; <code>src.civicsense.data</code>; saved pipeline</td>
+</tr>
+<tr>
+  <td>Reports</td>
+  <td>Creates aggregate-only filtered PDF and CSV summaries.</td>
+  <td><code>src.civicsense.reporting:summarize_filtered_requests</code>, <code>aggregate_report_csv</code>, <code>generate_report_pdf</code></td>
+</tr>
+<tr>
+  <td>40-Question Viva Search</td>
+  <td>Search question/answer text and expand each answer.</td>
+  <td><code>docs/Team_Complete_Master_Guide.md</code></td>
+</tr>
+<tr>
+  <td>6-Point Defense Rubric</td>
+  <td>What / Why / Output / Interpretation / Benefit / Limitations.</td>
+  <td><code>app.py</code></td>
+</tr>
+<tr>
+  <td>5-Minute Demo</td>
+  <td>Timed walkthrough and role-based speaking plan.</td>
+  <td><code>docs/Team_Complete_Master_Guide.md</code></td>
+</tr>
+<tr>
+  <td>Ask CivicSense</td>
+  <td>Answers supported analytics questions from local sample evidence; no hosted LLM call.</td>
+  <td><code>src.civicsense.assistant:answer_question</code></td>
+</tr>
+<tr>
+  <td>Team &amp; Credits</td>
+  <td>Public project attribution without individual student identifiers.</td>
+  <td><code>src.civicsense.config:TEAM_METADATA</code>; <code>src.civicsense.ui:render_team_credits</code></td>
+</tr>
+</tbody>
+</table>
+<h2>4. High-level file-by-file code map</h2>
+<p>This is an architectural guide, not line-by-line commentary. Inputs, outputs, and the system role are summarized for every maintained application, package, script, notebook, and test file.</p>
+<h3>Application and configuration</h3>
+<table>
+<thead>
+<tr>
+  <th>File</th>
+  <th>Role and data flow</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>app.py</code></td>
+  <td>Loads local source rows and the saved model; handles five-tab navigation, controls, queue scoring, scenario comparison, charts, reporting, and study material. Calls package functions instead of reimplementing training.</td>
+</tr>
+<tr>
+  <td><code>src/civicsense/__init__.py</code></td>
+  <td>Declares the package and its version metadata.</td>
+</tr>
+<tr>
+  <td><code>src/civicsense/config.py</code></td>
+  <td>Centralizes data/model/report paths, dataset identifiers, target threshold, nine feature names, forbidden columns, and public-safe project attribution.</td>
+</tr>
+<tr>
+  <td><code>src/civicsense/ui.py</code></td>
+  <td>Defines five-tab navigation labels, shared visual components, theme injection, chart styling, and rounded-cell terrain aggregation.</td>
+</tr>
+<tr>
+  <td><code>assets/command_center.css</code></td>
+  <td>Responsive visual system, typography, navigation, cards, and controls for the Streamlit app.</td>
+</tr>
+<tr>
+  <td><code>.streamlit/config.toml</code></td>
+  <td>Streamlit theme defaults.</td>
+</tr>
+<tr>
+  <td><code>requirements.txt</code> / <code>pyproject.toml</code></td>
+  <td>Dependency ranges, package metadata, and pytest/Ruff settings.</td>
+</tr>
+<tr>
+  <td><code>.gitignore</code> / <code>.gitattributes</code> / <code>.env.example</code></td>
+  <td>Environment and OS artifact handling, text/binary conventions, and safe variable-name examples.</td>
+</tr>
+<tr>
+  <td><code>run_app.bat</code> / <code>run_app.sh</code> / <code>Makefile</code></td>
+  <td>Local launch and common task shortcuts for Windows, POSIX shells, and Make.</td>
+</tr>
+</tbody>
+</table>
+<h3><code>src/civicsense/</code> package</h3>
+<table>
+<thead>
+<tr>
+  <th>File</th>
+  <th>Inputs and outputs / responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>config.py</code></td>
+  <td>Shared project paths, source fields, allowed feature schema, leakage exclusions, and target threshold.</td>
+</tr>
+<tr>
+  <td><code>ingest.py</code></td>
+  <td>Reads the official Socrata API in bounded windows; writes the local CSV and provenance manifest.</td>
+</tr>
+<tr>
+  <td><code>data.py</code></td>
+  <td>Validates/cleans source records, constructs resolved-case labels, preserves open-case censoring, derives features, and summarizes data quality.</td>
+</tr>
+<tr>
+  <td><code>train.py</code></td>
+  <td>Builds the preprocessing/model pipeline, splits chronologically with tied timestamps grouped, selects from validation evidence, evaluates the final holdout, and saves artifacts/metrics.</td>
+</tr>
+<tr>
+  <td><code>predict.py</code></td>
+  <td>Loads the fitted artifact, validates inference inputs, scores requests, computes raw-score telemetry, and emits training-support warnings.</td>
+</tr>
+<tr>
+  <td><code>batch.py</code></td>
+  <td>Validates bounded CSV batches and creates constrained prediction exports.</td>
+</tr>
+<tr>
+  <td><code>explainability.py</code></td>
+  <td>Computes permutation-SHAP, summarizes global/local attributions, and refuses unsupported operational counterfactual claims.</td>
+</tr>
+<tr>
+  <td><code>assistant.py</code></td>
+  <td>Deterministic local question answering, natural-language triage filters, and human-review briefing.</td>
+</tr>
+<tr>
+  <td><code>drift.py</code></td>
+  <td>Numeric PSI, categorical total-variation distance, and descriptive shift severity against training-only reference data.</td>
+</tr>
+<tr>
+  <td><code>reporting.py</code></td>
+  <td>Applies validated filters and creates aggregate-only CSV/PDF reports.</td>
+</tr>
+</tbody>
+</table>
+<h3>Scripts and notebook</h3>
+<table>
+<thead>
+<tr>
+  <th>File</th>
+  <th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>scripts/run_eda.py</code></td>
+  <td>Reproduces descriptive analysis from the local data and writes structured summaries/figures.</td>
+</tr>
+<tr>
+  <td><code>scripts/run_shap_report.py</code></td>
+  <td>Computes saved-model global/local SHAP evidence and report figures.</td>
+</tr>
+<tr>
+  <td><code>scripts/build_drift_reference.py</code></td>
+  <td>Generates training-partition-only numeric/categorical drift and support references.</td>
+</tr>
+<tr>
+  <td><code>scripts/build_notebook.py</code></td>
+  <td>Generates the eight-section executable ML notebook from maintained project logic.</td>
+</tr>
+<tr>
+  <td><code>scripts/build_delivery.py</code></td>
+  <td>Converts the two Markdown master reports to styled HTML/PDF, then builds and integrity-checks the delivery ZIP. It does not rerun tests.</td>
+</tr>
+<tr>
+  <td><code>notebooks/CivicSense_AI_End_to_End_Pipeline.ipynb</code></td>
+  <td>Executed, top-to-bottom research workflow with the six-point rubric and real-data/model evidence.</td>
+</tr>
+</tbody>
+</table>
+<h3>Tests</h3>
+<table>
+<thead>
+<tr>
+  <th>File</th>
+  <th>What it verifies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>tests/test_data.py</code></td>
+  <td>Target boundary, creation-time schema, invalid/duplicate dates, missingness, and censoring behavior.</td>
+</tr>
+<tr>
+  <td><code>tests/test_model.py</code></td>
+  <td>Pipeline inference, serialization, unseen categories, chronological partitions, and tied timestamps.</td>
+</tr>
+<tr>
+  <td><code>tests/test_explainability.py</code></td>
+  <td>SHAP value/feature alignment and governance-safe counterfactual behavior.</td>
+</tr>
+<tr>
+  <td><code>tests/test_batch.py</code></td>
+  <td>Input schema validation, unknown categories, batch size, and export fields.</td>
+</tr>
+<tr>
+  <td><code>tests/test_assistant.py</code></td>
+  <td>Grounded aggregate answers, supported query parsing, and unknown-outcome handling.</td>
+</tr>
+<tr>
+  <td><code>tests/test_reporting.py</code></td>
+  <td>Aggregate report filters, outcomes, CSV schema, range validation, and PDF output.</td>
+</tr>
+<tr>
+  <td><code>tests/test_ui.py</code></td>
+  <td>Rounded terrain aggregation and invalid-input handling.</td>
+</tr>
+<tr>
+  <td><code>tests/test_v2_intelligence.py</code></td>
+  <td>Telemetry, OOD support, natural-language parser, briefing caveats, PSI, and TVD.</td>
+</tr>
+</tbody>
+</table>
+<h3>Model, report, and evidence artifacts</h3>
+<table>
+<thead>
+<tr>
+  <th>Path</th>
+  <th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>models/civicsense_pipeline.joblib</code></td>
+  <td>Saved fitted preprocessing plus estimator; authoritative inference artifact.</td>
+</tr>
+<tr>
+  <td><code>models/metadata/model_metadata.json</code></td>
+  <td>Schema, split, threshold, estimator, and evaluation provenance.</td>
+</tr>
+<tr>
+  <td><code>models/metadata/ood_reference_stats.json</code></td>
+  <td>Training-only category/joint-support reference for OOD flags.</td>
+</tr>
+<tr>
+  <td><code>models/metadata/drift_reference.json</code></td>
+  <td>Training-only baseline distributions for PSI/TVD.</td>
+</tr>
+<tr>
+  <td><code>reports/generated/model_metrics.json</code></td>
+  <td>Candidate, validation, and held-out metric evidence.</td>
+</tr>
+<tr>
+  <td><code>reports/generated/eda_summary.json</code>, <code>data_quality.json</code>, <code>shap_summary.json</code></td>
+  <td>Structured analysis artifacts used by the app and reports.</td>
+</tr>
+<tr>
+  <td><code>reports/generated/pdf_figures/</code></td>
+  <td>Static model, SHAP, borough, complaint, and diagnostic figures.</td>
+</tr>
+<tr>
+  <td><code>reports/ui_screenshots/</code></td>
+  <td>Five real local application screenshots embedded in the two reports.</td>
+</tr>
+<tr>
+  <td><code>reports/University_Project_Report.html/.pdf</code></td>
+  <td>Styled renderings of the academic report.</td>
+</tr>
+<tr>
+  <td><code>reports/Team_Complete_Master_Guide.html/.pdf</code></td>
+  <td>Styled renderings of this guide.</td>
+</tr>
+<tr>
+  <td><code>CivicSense_AI_Final_Delivery.zip</code></td>
+  <td>Reproducible project handoff including the bounded dataset and required source/evidence files.</td>
+</tr>
+</tbody>
+</table>
+<h2>5. Viva defense kit</h2>
+<p>The public report includes 40 searchable, evidence-based questions. Read each answer with the data dictionary and model card content in mind; do not overclaim beyond the stored evidence.</p>
+<h3>Project framing</h3>
+<h3>Q01 — What is CivicSense AI?</h3>
+<p>It is a local research prototype that uses creation-time information to rank NYC 311 requests for human review, with explanations and monitoring.</p>
+<h3>Q02 — What is the academic idea?</h3>
+<p>Idea 03, “311 Service Request SLA-Breach Risk,” in the Smart Cities &amp; Mobility domain.</p>
+<h3>Q03 — What problem does the project study?</h3>
+<p>Whether intake-time attributes provide useful ranking signals for historical resolution times, helping a reviewer prioritize investigation.</p>
+<h3>Q04 — Who is the intended user?</h3>
+<p>Academic reviewers and service-operations analysts; the app is not integrated with a city system.</p>
+<h3>Q05 — Why is this more than a classifier?</h3>
+<p>It includes acquisition, censoring-aware labels, a feature firewall, chronological validation, SHAP, queue workflows, monitoring, documentation, and tests.</p>
+<h3>Data and target</h3>
+<h3>Q06 — What is the dataset source?</h3>
+<p>NYC Open Data’s 311 Service Requests from 2020 to Present, dataset ID <code>erm2-nwe9</code>.</p>
+<h3>Q07 — How large is the acquired sample?</h3>
+<p>53,000 records: 49,623 resolved and 3,377 open/right-censored cases.</p>
+<h3>Q08 — Is the sample representative of all NYC requests?</h3>
+<p>That is not established. It is a deterministic bounded sample, not a random citywide census.</p>
+<h3>Q09 — How is <code>sla_breach</code> defined?</h3>
+<p>For a valid resolved request, it is 1 if closure is strictly more than 30 calendar days after creation, otherwise 0.</p>
+<h3>Q10 — Is 30 days an official NYC SLA?</h3>
+<p>No. It is a transparent project benchmark, not an official citywide or category-specific deadline.</p>
+<h3>Q11 — Why is <code>due_date</code> excluded?</h3>
+<p>It represents an expected update date in the source metadata, not a verified resolution deadline.</p>
+<h3>Q12 — What happens to open requests?</h3>
+<p>They are right-censored: their eventual closure time is unknown. They are excluded from supervised labels, not labeled as non-breaches.</p>
+<h3>Q13 — What are the nine model features?</h3>
+<p>Creation hour, weekday, month, weekend indicator, agency, complaint type, borough, location type, and intake channel.</p>
+<h3>Q14 — How is the prediction-time boundary enforced?</h3>
+<p>The shared feature builder derives time fields from creation date and checks the ordered nine-field feature contract.</p>
+<h3>Q15 — Which fields are blocked from the model?</h3>
+<p>Closure/status/resolution fields, due date, duration, identifiers, coordinates, ZIP codes, and non-approved descriptive fields.</p>
+<h3>Data preparation and modeling</h3>
+<h3>Q16 — How are missing values handled?</h3>
+<p>The cleaning and preprocessing pipeline handles missing/unknown inputs explicitly, while quality reporting distinguishes missing values and unknown outcomes.</p>
+<h3>Q17 — Are long valid durations deleted?</h3>
+<p>No. They are inspected and retained unless the source record is invalid; unusual valid cases may be operationally important.</p>
+<h3>Q18 — Why use chronological splits?</h3>
+<p>They simulate learning from earlier requests and evaluating on later requests, reducing future-to-past leakage.</p>
+<h3>Q19 — Why group identical timestamps?</h3>
+<p>Requests with identical creation timestamps remain together so tied records do not cross partition boundaries.</p>
+<h3>Q20 — What estimator is saved?</h3>
+<p><code>HistGradientBoostingClassifier</code> inside a fitted scikit-learn preprocessing/model <code>Pipeline</code>.</p>
+<h3>Q21 — Why save the complete pipeline?</h3>
+<p>It preserves fitted preprocessing, category vocabularies, and the estimator so inference follows the same feature transformations as training.</p>
+<h3>Q22 — How were candidate models compared?</h3>
+<p>The project compares a majority baseline and several classifier candidates, selects on validation evidence, and reserves the later test period.</p>
+<h3>Q23 — Why report average precision?</h3>
+<p>It summarizes precision-recall ranking and is informative when the positive class is relatively uncommon.</p>
+<h3>Q24 — Why report ROC-AUC as well?</h3>
+<p>It describes ranking discrimination across false-positive rates and complements precision/recall at an operating threshold.</p>
+<h3>Q25 — Why use F1?</h3>
+<p>F1 summarizes precision and recall at a selected threshold; it does not encode operational costs by itself.</p>
+<h3>Q26 — How was the threshold selected?</h3>
+<p>The reported 0.2983 threshold was selected on validation data, not tuned on the held-out test.</p>
+<h3>Q27 — What are the held-out results?</h3>
+<p>On 7,443 later-period rows: average precision 0.6009, ROC-AUC 0.9592, F1 0.5408, and macro F1 0.7578.</p>
+<h3>Q28 — What is the held-out confusion matrix?</h3>
+<p>TN=6,879, FP=187, FN=168, TP=209 at the validation-selected threshold.</p>
+<h3>Q29 — Are displayed scores calibrated probabilities?</h3>
+<p>No. The saved model is not calibrated; its outputs are raw scores used for ranking and threshold analysis.</p>
+<h3>Q30 — Why report Brier score and ECE?</h3>
+<p>They are diagnostics of the current output, not proof of calibration. The report labels them accordingly.</p>
+<h3>Explainability and governance</h3>
+<h3>Q31 — What does SHAP explain?</h3>
+<p>It attributes changes in the fitted model output to input features relative to a background sample.</p>
+<h3>Q32 — Does positive SHAP prove a cause of delay?</h3>
+<p>No. It shows an association in this fitted model, not a causal mechanism or action effect.</p>
+<h3>Q33 — What is a local reason code?</h3>
+<p>A leading per-case SHAP contributor that helps a reviewer inspect model behavior and intake context.</p>
+<h3>Q34 — Does the system prescribe dispatch interventions?</h3>
+<p>No. There are no recorded treatments or causal outcomes, so it refuses to estimate operational risk reduction.</p>
+<h3>Q35 — What does an OOD warning mean?</h3>
+<p>The input contains unseen or sparse categories relative to training support; it is a review cue, not an anomaly probability.</p>
+<h3>Q36 — How is drift measured?</h3>
+<p>Numeric features and scores use fixed-bin PSI; categorical distributions use total variation distance against training-only references.</p>
+<h3>Q37 — Does critical drift prove the model is failing?</h3>
+<p>No. It signals a distribution shift under descriptive thresholds; it does not prove accuracy decline or mandate retraining.</p>
+<h3>Q38 — Is the borough audit a fairness certification?</h3>
+<p>No. It is descriptive, with support counts and error rates; case mix and operational capacity may differ.</p>
+<h3>Q39 — How does the project limit privacy exposure?</h3>
+<p>The model omits identifiers and precise location from its feature contract, reports aggregate statistics, and public project materials omit student educational identifiers.</p>
+<h3>Q40 — Is the supervisor assistant a hosted generative model?</h3>
+<p>No. It is deterministic local parsing and analytics; it requires no API key and does not call an LLM.</p>
+<h2>6. Five-minute live demo and role matrix</h2>
+<table>
+<thead>
+<tr>
+  <th>Time</th>
+  <th>Screen and action</th>
+  <th>Talking point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>0:00–0:35</td>
+  <td>Home, project objective, and KPI strip</td>
+  <td>Define Idea 03 and emphasize that 30 days is a research benchmark, not an official SLA.</td>
+</tr>
+<tr>
+  <td>0:35–1:15</td>
+  <td>Dataset &amp; Notebook guide</td>
+  <td>Explain the 53,000-row bounded sample, right-censoring, and creation-time feature firewall.</td>
+</tr>
+<tr>
+  <td>1:15–2:00</td>
+  <td>Priority Triage Queue</td>
+  <td>Load the standard sample, explain uncalibrated ranking, and show that human review capacity is not “breaches prevented.”</td>
+</tr>
+<tr>
+  <td>2:00–2:45</td>
+  <td>Ticket Risk Simulator</td>
+  <td>Select one preset, score it, show the threshold gauge, and explain SHAP association versus causation.</td>
+</tr>
+<tr>
+  <td>2:45–3:35</td>
+  <td>Visual Analytics</td>
+  <td>Compare held-out metrics and one borough chart; discuss support and threshold trade-offs.</td>
+</tr>
+<tr>
+  <td>3:35–4:20</td>
+  <td>Drift / calibration</td>
+  <td>Explain PSI/TVD and why Brier/ECE do not make the saved score calibrated.</td>
+</tr>
+<tr>
+  <td>4:20–5:00</td>
+  <td>Viva guide and conclusion</td>
+  <td>State limitations, future operational evidence needs, and the decision-support boundary.</td>
+</tr>
+</tbody>
+</table>
+<h3>Speaking roles</h3>
+<p>The public version uses roles rather than individual names. Assign confirmed presenters privately; do not add student IDs to slides or screenshots.</p>
+<table>
+<thead>
+<tr>
+  <th>Presenter role</th>
+  <th>Responsibility</th>
+  <th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Presenter 1 — Product and operations</td>
+  <td>Introduce the municipal problem, user, and human-review boundary.</td>
+  <td>Home and queue</td>
+</tr>
+<tr>
+  <td>Presenter 2 — Data and methodology</td>
+  <td>Explain data source, target, censoring, leakage firewall, and time split.</td>
+  <td>Dataset guide and notebook</td>
+</tr>
+<tr>
+  <td>Presenter 3 — Machine learning</td>
+  <td>Explain model, candidate comparison, threshold, and holdout metrics.</td>
+  <td>Analytics and model evidence</td>
+</tr>
+<tr>
+  <td>Presenter 4 — Explainability and governance</td>
+  <td>Explain SHAP, OOD/drift, fairness caveats, and lack of causal intervention data.</td>
+  <td>Simulator and analytics</td>
+</tr>
+<tr>
+  <td>Presenter 5 — Quality and documentation</td>
+  <td>Show reproducibility, tests, and future validation needs.</td>
+  <td>Guide and repository map</td>
+</tr>
+</tbody>
+</table>
+<p>If the live team has fewer presenters, combine roles while preserving all five responsibilities.</p>
+</main>
+</body>
+</html>

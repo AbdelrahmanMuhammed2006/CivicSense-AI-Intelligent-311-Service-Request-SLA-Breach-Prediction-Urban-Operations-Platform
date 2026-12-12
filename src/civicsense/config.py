@@ -19,6 +19,13 @@ API_URL = f"https://data.cityofnewyork.us/resource/{DATASET_ID}.json"
 TARGET_THRESHOLD_DAYS = 30
 RANDOM_STATE = 42
 
+TEAM_METADATA = {
+    "project_name": "CivicSense AI",
+    "academic_idea": "Idea 03 — 311 Service Request SLA-Breach Risk",
+    "public_credit": "CivicSense AI project team",
+    "student_roster_public": False,
+}
+
 SOURCE_COLUMNS = [
     "unique_key",
     "created_date",

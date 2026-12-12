@@ -31,7 +31,6 @@ from civicsense.config import (
 from civicsense.data import (
     build_training_data,
     clean_records,
-    data_quality_summary,
     make_features,
 )
 from civicsense.drift import monitor_drift
@@ -54,8 +53,8 @@ from civicsense.reporting import (
 )
 from civicsense.train import chronological_partitions
 from civicsense.ui import (
-    NAVIGATION_GROUPS,
-    WORKSPACE_ROUTES,
+    SECTION_VIEWS,
+    TOP_LEVEL_SECTIONS,
     apply_plot_theme,
     build_urban_terrain,
     inject_theme,
@@ -63,7 +62,7 @@ from civicsense.ui import (
     render_hero_command_banner,
     render_page_intro,
     render_reason_code_pill,
-    render_status_strip,
+    render_team_credits,
     render_telemetry_kpi,
 )
 
@@ -114,81 +113,54 @@ model = get_model(str(MODEL_DIR / "civicsense_pipeline.joblib")) if (
 ).exists() else None
 
 render_hero_command_banner()
-st.sidebar.caption("NYC 311 · Human-reviewed operations support")
-st.sidebar.markdown("### CivicSense AI")
-if "current_page" not in st.session_state:
-    st.session_state["current_page"] = "Mission Pulse"
-legacy_routes = {
-    route: workspace
-    for workspace, workspace_routes in WORKSPACE_ROUTES.items()
-    for route in workspace_routes
-}
-if st.session_state["current_page"] not in WORKSPACE_ROUTES:
-    legacy_route = st.session_state["current_page"]
-    st.session_state["current_page"] = legacy_routes.get(legacy_route, "Mission Pulse")
-    st.session_state["legacy_workspace_route"] = legacy_route
+query_tabs = ("home", "queue", "simulator", "analytics", "guide")
+if "primary_section" not in st.session_state:
+    requested_tab = str(st.query_params.get("tab", "home")).casefold()
+    initial_index = query_tabs.index(requested_tab) if requested_tab in query_tabs else 0
+    st.session_state["primary_section"] = TOP_LEVEL_SECTIONS[initial_index]
 
-
-def _navigate_to(workspace_name: str) -> None:
-    st.session_state["current_page"] = workspace_name
-    route_key = (
-        "workspace_route_"
-        + "_".join(workspace_name.casefold().replace("&", " ").split())
+with st.container(key="main_navigation"):
+    section = st.radio(
+        "Application sections",
+        TOP_LEVEL_SECTIONS,
+        key="primary_section",
+        horizontal=True,
+        label_visibility="collapsed",
     )
-    st.session_state[route_key] = WORKSPACE_ROUTES[workspace_name][0]
 
-
-page_index = 0
-for group_name, group_pages in NAVIGATION_GROUPS:
-    st.sidebar.caption(group_name)
-    for page_name in group_pages:
-        page_index += 1
-        page_key = "nav_" + "_".join(page_name.casefold().replace("&", " ").split())
-        st.sidebar.button(
-            f"{page_index:02d}   {page_name}",
-            key=page_key,
-            type="primary" if st.session_state["current_page"] == page_name else "secondary",
-            use_container_width=True,
-            on_click=_navigate_to,
-            args=(page_name,),
+section_views = SECTION_VIEWS[section]
+if len(section_views) == 1:
+    page = next(iter(section_views.values()))
+else:
+    view_key = "section_view_" + query_tabs[TOP_LEVEL_SECTIONS.index(section)]
+    with st.container(key="section_subnavigation"):
+        selected_view = st.radio(
+            "Section views",
+            tuple(section_views),
+            key=view_key,
+            horizontal=True,
+            label_visibility="collapsed",
         )
-workspace = st.session_state["current_page"]
-routes = WORKSPACE_ROUTES[workspace]
-route_key = "workspace_route_" + "_".join(
-    workspace.casefold().replace("&", " ").split()
-)
-if route_key not in st.session_state:
-    legacy_route = st.session_state.pop("legacy_workspace_route", None)
-    st.session_state[route_key] = legacy_route if legacy_route in routes else routes[0]
-if st.session_state[route_key] not in routes:
-    st.session_state[route_key] = routes[0]
-if len(routes) > 1:
-    page = st.selectbox("Workspace view", routes, key=route_key)
-else:
-    page = routes[0]
-st.sidebar.divider()
-st.sidebar.caption(f"Local sample: {len(all_records):,} source records")
-if model is None:
-    st.sidebar.warning("No trained model loaded")
-else:
-    st.sidebar.success("Saved model loaded")
-st.sidebar.markdown("### Global control deck")
+    page = section_views[selected_view]
+
+st.sidebar.markdown("### Risk alert threshold")
 if "decision_threshold" not in st.session_state:
     st.session_state["decision_threshold"] = 0.5
 presets = st.sidebar.columns(3)
-if presets[0].button("F1", help="Balanced default threshold 0.50"):
+if presets[0].button("Balanced", help="Balanced review threshold 0.50"):
     st.session_state["decision_threshold"] = 0.5
-if presets[1].button("Recall", help="Higher-recall review mode, score threshold 0.30"):
+if presets[1].button("Surge", help="Higher-recall review mode, raw-score threshold 0.30"):
     st.session_state["decision_threshold"] = 0.3
-if presets[2].button("Precision", help="Higher-precision review mode, score threshold 0.70"):
+if presets[2].button("Strict", help="Higher-precision review mode, raw-score threshold 0.70"):
     st.session_state["decision_threshold"] = 0.7
 decision_threshold = st.sidebar.slider(
-    "Review threshold (raw model score)",
+    "Risk alert threshold (raw model score)",
     min_value=0.05,
     max_value=0.95,
     step=0.01,
     key="decision_threshold",
 )
+st.sidebar.markdown("### Borough filter")
 borough_choices = [
     borough
     for borough in ("MANHATTAN", "BROOKLYN", "QUEENS", "BRONX", "STATEN ISLAND")
@@ -203,52 +175,14 @@ records = (
     if borough_filter == "All five boroughs"
     else all_records.loc[all_records["borough"].astype(str) == borough_filter].copy()
 )
-with st.sidebar.expander("Pipeline and holdout telemetry"):
-    if model is not None:
-        classifier = model.named_steps["classifier"]
-        st.caption(f"Estimator: {classifier.__class__.__name__}")
-        st.caption(f"Creation-time input fields: {len(FEATURE_COLUMNS)}")
-    if METRICS_PATH.exists():
-        sidebar_metrics = json.loads(METRICS_PATH.read_text(encoding="utf-8"))["test_metrics"]
-        matrix = sidebar_metrics["confusion_matrix"]
-        true_negative, false_positive = matrix[0]
-        false_negative, true_positive = matrix[1]
-        f1_negative = (
-            2 * true_negative / (2 * true_negative + false_positive + false_negative)
-            if 2 * true_negative + false_positive + false_negative
-            else 0
-        )
-        f1_positive = (
-            2 * true_positive / (2 * true_positive + false_positive + false_negative)
-            if 2 * true_positive + false_positive + false_negative
-            else 0
-        )
-        st.caption(f"Holdout macro F1: {(f1_negative + f1_positive) / 2:.3f}")
-        st.caption(f"Holdout average precision: {sidebar_metrics['average_precision']:.3f}")
-        st.caption(f"Holdout Brier score: {sidebar_metrics['brier_score']:.4f}")
-    st.caption(f"Active review threshold: {decision_threshold:.2f} · raw score only")
-
 page_decks = {
-    "Mission Pulse": "Command view of the local NYC 311 sample, historical outcomes, and the creation-time model pipeline.",
-    "Live Triage Queue": "Review ranked open requests, apply natural-language filters, inspect support warnings, and export a human-review plan.",
-    "Ticket Deep Dive": "Investigate one request or simulate an intake-time score with local SHAP associations.",
-    "Global XAI": "Explore global and local permutation-SHAP attribution from real resolved sample requests.",
-    "Geo & Temporal Intelligence": "Explore rounded NYC geography and historical temporal workload patterns.",
-    "Equity Audit": "Compare held-out error rates across boroughs as a descriptive audit, not a fairness guarantee.",
-    "Threshold & Calibration Lab": "Inspect held-out metrics and operating-point tradeoffs without fitting a threshold to the test set.",
-    "Drift Monitor": "Compare batches with training-only references; drift is a monitoring signal, not proof of model decay.",
-    "Reports & Data Dictionary": "Create privacy-limited aggregate reports and inspect the feature contract and leakage firewall.",
-    "Supervisor Copilot & Viva": "Use deterministic local analytics, supervisor briefings, and the searchable viva defense guide.",
+    TOP_LEVEL_SECTIONS[0]: "A plain-language view of the project, measured sample, and how an intake-time score becomes a human-review cue.",
+    TOP_LEVEL_SECTIONS[1]: "Rank sampled open requests, apply practical filters, and export a review plan. Nothing is dispatched automatically.",
+    TOP_LEVEL_SECTIONS[2]: "Try a ready-made intake scenario, inspect model drivers, and compare alternate input records.",
+    TOP_LEVEL_SECTIONS[3]: "Explore model drivers, temporal and borough patterns, threshold trade-offs, and distribution monitoring.",
+    TOP_LEVEL_SECTIONS[4]: "Find the dataset and notebook instructions, system map, data contract, and viva defense materials.",
 }
-render_page_intro(workspace, page_decks[workspace])
-open_count = int(records["closed_date"].isna().sum()) if "closed_date" in records else 0
-resolved_count = int(records["sla_breach"].notna().sum()) if "sla_breach" in records else 0
-render_status_strip([
-    ("Dataset", f"{len(records):,} filtered rows"),
-    ("Outcome coverage", f"{resolved_count:,} resolved"),
-    ("Open/unknown", f"{open_count:,} cases"),
-    ("Model", "Loaded" if model is not None else "Untrained"),
-])
+render_page_intro(section, page_decks[section])
 st.caption(
     f"Research benchmark: closure after more than {TARGET_THRESHOLD_DAYS} calendar days. "
     "All scores are uncalibrated model rankings, not official SLA determinations or calibrated probabilities."
@@ -308,6 +242,61 @@ def _validation_threshold() -> float:
     return 0.5
 
 
+def _render_drift_panel() -> None:
+    reference_path = MODEL_DIR / "metadata" / "drift_reference.json"
+    st.subheader("Data and prediction drift")
+    if model is None or not reference_path.exists():
+        st.info("The model or training-only drift reference is unavailable.")
+        return
+    st.caption(
+        "This offline comparison uses the local open-case sample and a training-only reference; "
+        "it is not live city telemetry."
+    )
+    candidate_records = records.loc[
+        records["closed_date"].isna() & records["created_date"].notna()
+    ].copy()
+    if candidate_records.empty:
+        st.info("No open records are available in the selected borough filter.")
+        return
+    incoming_features = make_features(candidate_records)
+    incoming_features["raw_model_score"] = model.predict_proba(incoming_features)[:, 1]
+    reference = json.loads(reference_path.read_text(encoding="utf-8"))
+    drift = monitor_drift(incoming_features, reference)
+    columns = st.columns(3)
+    columns[0].metric("PSI severity", drift["overall_severity"])
+    columns[1].metric("Training reference rows", f"{drift['reference_rows']:,}")
+    columns[2].metric("Incoming rows", f"{drift['incoming_rows']:,}")
+    numeric = pd.DataFrame(
+        [{"feature": feature, **result} for feature, result in drift["numeric"].items()]
+    )
+    st.dataframe(numeric, hide_index=True, width="stretch")
+    if not numeric.empty:
+        st.plotly_chart(
+            apply_plot_theme(
+                px.bar(
+                    numeric,
+                    x="feature",
+                    y="psi",
+                    color="severity",
+                    title="Numeric PSI by feature and raw model score",
+                )
+            ),
+            width="stretch",
+        )
+    categorical = pd.DataFrame(
+        [
+            {"feature": feature, **result}
+            for feature, result in drift["categorical"].items()
+        ]
+    )
+    st.dataframe(categorical, hide_index=True, width="stretch")
+    st.warning(drift["interpretation"])
+
+
+def _go_to_section(section_name: str) -> None:
+    st.session_state["primary_section"] = section_name
+
+
 if page == "Executive dashboard":
     resolved = _outcome_rows(records)
     open_cases = records.loc[records["closed_date"].isna()]
@@ -340,7 +329,7 @@ if page == "Executive dashboard":
         .sort_values(["benchmark_rate", "resolved_cases"], ascending=False)
     )
     kpis[3].metric(
-        "Highest supported-pressure borough",
+        "Highest-delay borough",
         str(borough_pressure.index[0]) if not borough_pressure.empty else "Unavailable",
         help="Descriptive 30-day research-benchmark rate among borough groups with at least 100 resolved records.",
     )
@@ -349,6 +338,42 @@ if page == "Executive dashboard":
             f"{borough_pressure.iloc[0]['benchmark_rate']:.1%} · "
             f"{int(borough_pressure.iloc[0]['resolved_cases']):,} resolved"
         )
+
+    st.subheader("Choose your next step")
+    quick_actions = st.columns(3)
+    quick_cards = (
+        (
+            quick_actions[0],
+            "Priority Triage Queue",
+            "Rank open requests and prepare a human-review plan.",
+            TOP_LEVEL_SECTIONS[1],
+        ),
+        (
+            quick_actions[1],
+            "Ticket Risk Simulator",
+            "Try a ready-made scenario and inspect its model score.",
+            TOP_LEVEL_SECTIONS[2],
+        ),
+        (
+            quick_actions[2],
+            "Visual Analytics",
+            "Explore SHAP drivers, borough patterns, and trade-offs.",
+            TOP_LEVEL_SECTIONS[3],
+        ),
+    )
+    for column, title, description, destination in quick_cards:
+        with column:
+            st.markdown(
+                f'<section class="cs-quick-card"><h3>{title}</h3><p>{description}</p></section>',
+                unsafe_allow_html=True,
+            )
+            st.button(
+                f"Open {title}",
+                key=f"quick_{destination}",
+                use_container_width=True,
+                on_click=_go_to_section,
+                args=(destination,),
+            )
 
     st.subheader("Portfolio signals")
     signal_columns = st.columns(3)
@@ -495,32 +520,26 @@ if page == "Executive dashboard":
         else "Median resolution time unavailable."
     )
 
-elif page == "Complaint explorer":
-    left, middle, right = st.columns(3)
-    boroughs = ["All"] + sorted(records["borough"].dropna().astype(str).unique().tolist())
-    categories = ["All"] + sorted(records["complaint_type"].dropna().astype(str).unique().tolist())
-    selected_borough = left.selectbox("Borough", boroughs)
-    selected_category = middle.selectbox("Problem / complaint type", categories)
-    query = right.text_input("Search request ID")
-    filtered = records.copy()
-    if selected_borough != "All":
-        filtered = filtered.loc[filtered["borough"] == selected_borough]
-    if selected_category != "All":
-        filtered = filtered.loc[filtered["complaint_type"] == selected_category]
-    if query.strip() and "unique_key" in filtered:
-        filtered = filtered.loc[filtered["unique_key"].astype(str).str.contains(query.strip(), regex=False)]
-    st.caption(f"{len(filtered):,} matching sampled records")
-    columns = [
-        name for name in (
-            "unique_key", "created_date", "closed_date", "agency",
-            "complaint_type", "borough", "status", "duration_days", "sla_breach",
-        ) if name in filtered.columns
-    ]
-    st.dataframe(filtered[columns].head(1000), width="stretch", hide_index=True)
-    st.caption("At most 1,000 matching rows are displayed. Addresses and precise coordinates are withheld.")
-
 elif page == "Risk prioritization queue":
     if _require_model():
+        st.info(
+            "Start with a real open-request sample or a clearly labeled weekend-load simulation. "
+            "Scores order cases for human review; no breach prevention or dispatch effect is inferred."
+        )
+        preset_buttons = st.columns(3)
+        load_standard = preset_buttons[0].button(
+            "📋 Load Standard NYC 311 Sample",
+            type="primary",
+            use_container_width=True,
+        )
+        simulate_surge = preset_buttons[1].button(
+            "⛈️ Simulate Weekend Surge Load",
+            use_container_width=True,
+        )
+        critical_only = preset_buttons[2].button(
+            "🔥 Filter Critical Risk Only (≥75%)",
+            use_container_width=True,
+        )
         query = st.text_input(
             "Natural-language supervisor command",
             placeholder="Critical Bronx heating tickets after 9 PM",
@@ -541,14 +560,35 @@ elif page == "Risk prioritization queue":
                 )
                 + " · threshold fields refer to uncalibrated model scores."
             )
-        if st.button("Score currently open sampled requests", type="primary"):
-            open_cases = records.loc[
-                records["closed_date"].isna() & records["created_date"].notna()
-            ].copy()
-            if open_cases.empty:
-                st.info("There are no currently open requests in this local sample.")
+        if load_standard or critical_only or simulate_surge:
+            if simulate_surge:
+                source_rows = records.sample(
+                    n=min(100, len(records)), random_state=42
+                ).copy()
+                source_dates = pd.to_datetime(source_rows["created_date"], errors="coerce")
+                source_dates = source_dates.fillna(pd.Timestamp("2024-01-01"))
+                days_until_saturday = (5 - source_dates.dt.dayofweek) % 7
+                source_rows["created_date"] = (
+                    source_dates.dt.normalize()
+                    + pd.to_timedelta(days_until_saturday, unit="D")
+                    + pd.Timedelta(hours=21)
+                )
+                if "unique_key" in source_rows:
+                    source_rows["unique_key"] = [
+                        f"SIM-{index + 1:03d}" for index in range(len(source_rows))
+                    ]
+                queue_mode = "simulated weekend surge"
             else:
-                queue = predict_requests(model, open_cases)
+                source_rows = records.loc[
+                    records["closed_date"].isna() & records["created_date"].notna()
+                ].copy()
+                queue_mode = "critical-only sample" if critical_only else "standard open sample"
+            if source_rows.empty:
+                st.session_state.pop("risk_queue", None)
+                st.session_state.pop("risk_queue_mode", None)
+                st.info("No open requests are available in this local sample.")
+            else:
+                queue = predict_requests(model, source_rows)
                 telemetry = [
                     compute_prediction_telemetry(
                         score, threshold=decision_threshold, calibrated=False
@@ -570,11 +610,18 @@ elif page == "Risk prioritization queue":
                 st.session_state["risk_queue"] = queue.sort_values(
                     "risk_score", ascending=False
                 )
+                st.session_state["risk_queue_mode"] = queue_mode
         queue = st.session_state.get("risk_queue")
         if queue is not None:
+            queue_mode = st.session_state.get("risk_queue_mode", "standard open sample")
+            st.caption(
+                f"Queue source: {queue_mode}. Scores are uncalibrated model rankings."
+            )
             boroughs = ["All"] + sorted(queue["borough"].astype(str).unique().tolist())
             selected = st.selectbox("Filter borough", boroughs)
             visible = queue if selected == "All" else queue.loc[queue["borough"] == selected]
+            if queue_mode == "critical-only sample":
+                visible = visible.loc[visible["risk_score"] >= 0.75]
             if parsed_query["borough"]:
                 visible = visible.loc[visible["borough"].astype(str) == parsed_query["borough"]]
             if parsed_query["complaint_type"]:
@@ -594,19 +641,19 @@ elif page == "Risk prioritization queue":
                 weekdays = pd.to_datetime(visible["created_date"]).dt.dayofweek
                 visible = visible.loc[weekdays >= 5]
             st.caption(
-                f"{len(visible):,} open requests; raw model scores are uncalibrated rankings, "
+                f"{len(visible):,} tickets in the queue; raw model scores are uncalibrated rankings, "
                 "not probabilities or confirmed breaches."
             )
             capacity = st.slider(
-                "Available human-review slots",
+                "How many tickets can your team handle today?",
                 min_value=0,
                 max_value=max(1, len(visible)),
                 value=min(20, len(visible)),
             )
             st.metric(
-                "Requests surfaced within review capacity",
+                "Requests within crew review capacity",
                 f"{min(capacity, len(visible)):,}",
-                help="This is review capacity only; no prevented breach or intervention effect is inferred.",
+                help="This is a review-capacity scenario only. It is not a count of prevented breaches.",
             )
             selected_columns = [
                 column
@@ -628,6 +675,48 @@ elif page == "Risk prioritization queue":
                 width="stretch",
                 hide_index=True,
             )
+            if not visible.empty and st.button(
+                "Show top 3 SHAP reason codes for the 10 highest-scored tickets"
+            ):
+                top_cases = visible.head(10)
+                explanation = shap_explanations(
+                    model,
+                    top_cases,
+                    _outcome_rows(records),
+                    max_rows=len(top_cases),
+                )
+                reason_names = {
+                    "created_hour": "time of day",
+                    "created_weekday": "day of week",
+                    "created_month": "month",
+                    "created_is_weekend": "weekend intake",
+                    "agency": "intake agency",
+                    "complaint_type": "complaint type",
+                    "borough": "borough",
+                    "location_type": "location type",
+                    "open_data_channel_type": "submission channel",
+                }
+                reason_rows = []
+                for row_index, (_, ticket) in enumerate(top_cases.iterrows()):
+                    reasons = local_shap_reasons(
+                        explanation, row=row_index, top_n=3
+                    )
+                    reason_rows.append(
+                        {
+                            "Ticket": str(ticket.get("unique_key", row_index + 1)),
+                            "Top 3 local reason codes": " · ".join(
+                                f"{reason_names.get(str(reason.feature), str(reason.feature))} "
+                                f"{'raises' if reason.shap_value > 0 else 'lowers'} score"
+                                for reason in reasons.itertuples()
+                            ),
+                        }
+                    )
+                st.dataframe(
+                    pd.DataFrame(reason_rows), hide_index=True, width="stretch"
+                )
+                st.caption(
+                    "These are model associations for the selected input record, not causes or action effects."
+                )
             if not visible.empty and "unique_key" in visible:
                 selected_id = st.selectbox(
                     "Inspect a queued request",
@@ -668,10 +757,32 @@ elif page == "Risk prioritization queue":
                 mime="text/markdown",
             )
         else:
-            st.info("Run the scoring action to populate the queue from actual open source records.")
+            st.info("Choose one of the sample buttons to populate the priority queue.")
+        with st.expander("Upload a custom CSV batch"):
+            uploaded = st.file_uploader("Request CSV", type=["csv"], key="queue_batch_upload")
+            if uploaded is not None and st.button(
+                "Validate and score uploaded tickets", key="queue_batch_score"
+            ):
+                payload = uploaded.getvalue()
+                if len(payload) > MAX_BATCH_BYTES:
+                    st.error(f"CSV exceeds the {MAX_BATCH_BYTES // (1024 * 1024)} MiB upload limit.")
+                else:
+                    try:
+                        batch = validate_batch(pd.read_csv(io.BytesIO(payload), low_memory=False))
+                    except (pd.errors.ParserError, pd.errors.EmptyDataError, UnicodeDecodeError, ValueError) as exc:
+                        st.error(f"Could not validate the uploaded CSV: {exc}")
+                    else:
+                        exported = prediction_export(predict_requests(model, batch))
+                        st.dataframe(exported.head(1000), width="stretch", hide_index=True)
+                        st.download_button(
+                            "Download scored CSV",
+                            exported.to_csv(index=False).encode("utf-8"),
+                            file_name="civicsense_batch_predictions.csv",
+                            mime="text/csv",
+                            key="queue_batch_download",
+                        )
 
 elif page == "Case investigation":
-    identifiers = records["unique_key"].dropna().astype(str)
     case_id = st.text_input("NYC 311 request ID", value="")
     if st.button("Investigate request", type="primary"):
         matches = records.loc[records["unique_key"].astype(str) == case_id.strip()]
@@ -742,6 +853,24 @@ elif page == "Case investigation":
 
 elif page == "Prediction studio":
     if _require_model():
+        scenario_names = (
+            "🔥 Bronx Late-Night Heating Crisis",
+            "✅ Manhattan Midday Routine Inquiry",
+            "🔊 Queens Saturday Night Noise Surge",
+            "⚖️ Staten Island Borderline Infrastructure Case",
+        )
+        scenario_buttons = st.columns(4)
+        if "studio_scenario" not in st.session_state:
+            st.session_state["studio_scenario"] = scenario_names[0]
+        for column, scenario_name in zip(scenario_buttons, scenario_names):
+            if column.button(
+                scenario_name,
+                key=f"scenario_{scenario_names.index(scenario_name)}",
+                use_container_width=True,
+            ):
+                st.session_state["studio_scenario"] = scenario_name
+        scenario = st.session_state["studio_scenario"]
+        st.caption(f"Selected demo: {scenario}")
         with st.form("prediction_form"):
             left, right = st.columns(2)
             category_options = sorted(records["complaint_type"].dropna().astype(str).unique().tolist())
@@ -751,35 +880,26 @@ elif page == "Prediction studio":
             channel_options = sorted(
                 records["open_data_channel_type"].dropna().astype(str).unique().tolist()
             )
-            scenario = st.selectbox(
-                "Viva demo preset",
-                [
-                    "Bronx Overnight Heating Emergency",
-                    "Manhattan Midday Routine Inquiry",
-                    "Queens Saturday Night Noise Surge",
-                    "Staten Island Infrastructure Borderline Case",
-                ],
-            )
             preset = {
-                "Bronx Overnight Heating Emergency": {
+                scenario_names[0]: {
                     "borough": "BRONX",
                     "complaint": ("heat",),
                     "hour": 22,
                     "date": pd.Timestamp("2024-01-08").date(),
                 },
-                "Manhattan Midday Routine Inquiry": {
+                scenario_names[1]: {
                     "borough": "MANHATTAN",
                     "complaint": ("noise",),
                     "hour": 12,
                     "date": pd.Timestamp("2024-01-09").date(),
                 },
-                "Queens Saturday Night Noise Surge": {
+                scenario_names[2]: {
                     "borough": "QUEENS",
                     "complaint": ("noise",),
                     "hour": 21,
                     "date": pd.Timestamp("2024-01-13").date(),
                 },
-                "Staten Island Infrastructure Borderline Case": {
+                scenario_names[3]: {
                     "borough": "STATEN ISLAND",
                     "complaint": ("street", "light"),
                     "hour": 17,
@@ -837,29 +957,74 @@ elif page == "Prediction studio":
                 "This is not a calibrated probability. Actual benchmark outcomes are only known "
                 "after a request closes."
             )
+            gauge = go.Figure(
+                go.Indicator(
+                    mode="gauge+number",
+                    value=st.session_state["studio_score"] * 100,
+                    number={"suffix": " score points", "valueformat": ".1f"},
+                    title={"text": "Raw model score (not a calibrated probability)"},
+                    gauge={
+                        "axis": {"range": [0, 100], "ticksuffix": ""},
+                        "bar": {"color": "#38BDF8"},
+                        "steps": [
+                            {"range": [0, 25], "color": "rgba(16,185,129,.25)"},
+                            {"range": [25, 50], "color": "rgba(245,158,11,.20)"},
+                            {"range": [50, 75], "color": "rgba(245,158,11,.32)"},
+                            {"range": [75, 100], "color": "rgba(239,68,68,.28)"},
+                        ],
+                        "threshold": {
+                            "line": {"color": "#F8FAFC", "width": 4},
+                            "thickness": 0.8,
+                            "value": decision_threshold * 100,
+                        },
+                    },
+                )
+            )
+            st.plotly_chart(
+                apply_plot_theme(gauge),
+                width="stretch",
+                key="ticket_risk_gauge",
+            )
             base_request = st.session_state["studio_request"]
             baseline_hour = int(pd.to_datetime(base_request.iloc[0]["created_date"]).hour)
-            alternate_hour = st.slider(
-                "Alternate creation-hour input for model sensitivity only",
-                min_value=0,
-                max_value=23,
-                value=(baseline_hour + 2) % 24,
-            )
-            sensitivity = base_request.copy()
-            sensitivity["created_date"] = (
-                pd.to_datetime(sensitivity["created_date"]).dt.normalize()
-                + pd.to_timedelta(alternate_hour, unit="h")
-            )
-            alternate_score = float(predict_requests(model, sensitivity).iloc[0]["risk_score"])
-            st.metric(
-                "Alternate-hour score delta",
-                f"{alternate_score - st.session_state['studio_score']:+.3f}",
-                help="Changing an observed intake fact is not an operational intervention or a causal counterfactual.",
-            )
-            st.warning(
-                "What-if output is model sensitivity to a different hypothetical intake record. "
-                "It does not show that changing an actual ticket or dispatch action would change its outcome."
-            )
+            if st.checkbox(
+                "Compare a different hypothetical intake record",
+                key="studio_what_if_enabled",
+            ):
+                compare_columns = st.columns(2)
+                alternate_hour = compare_columns[0].slider(
+                    "Alternate hour",
+                    min_value=0,
+                    max_value=23,
+                    value=(baseline_hour + 2) % 24,
+                )
+                borough_options = sorted(records["borough"].dropna().astype(str).unique())
+                current_borough = str(base_request.iloc[0]["borough"])
+                alternate_borough = compare_columns[1].selectbox(
+                    "Alternate borough",
+                    borough_options,
+                    index=borough_options.index(current_borough)
+                    if current_borough in borough_options
+                    else 0,
+                )
+                sensitivity = base_request.copy()
+                sensitivity["created_date"] = (
+                    pd.to_datetime(sensitivity["created_date"]).dt.normalize()
+                    + pd.to_timedelta(alternate_hour, unit="h")
+                )
+                sensitivity["borough"] = alternate_borough
+                alternate_score = float(
+                    predict_requests(model, sensitivity).iloc[0]["risk_score"]
+                )
+                st.metric(
+                    "Alternate-record score delta",
+                    f"{alternate_score - st.session_state['studio_score']:+.3f}",
+                    help="This compares different intake facts; it is not an operational intervention effect.",
+                )
+                st.warning(
+                    "This comparison changes a hypothetical intake record. It does not show that "
+                    "changing an actual ticket or dispatch action would change its outcome."
+                )
             counterfactuals = find_counterfactual_interventions(
                 model, base_request.iloc[0].to_dict()
             )
@@ -867,6 +1032,31 @@ elif page == "Prediction studio":
             if st.button("Show local SHAP reasons and briefing"):
                 explanation = shap_explanations(model, base_request, records, max_rows=1)
                 reasons = local_shap_reasons(explanation, top_n=3)
+                reason_chart = px.bar(
+                    reasons.assign(
+                        direction=reasons["shap_value"].map(
+                            lambda value: "Raises score" if value > 0 else "Lowers score"
+                        )
+                    ),
+                    x="shap_value",
+                    y="feature",
+                    color="direction",
+                    orientation="h",
+                    color_discrete_map={
+                        "Raises score": "#EF4444",
+                        "Lowers score": "#10B981",
+                    },
+                    title="Local SHAP drivers (model association)",
+                    labels={
+                        "shap_value": "Contribution to raw model score",
+                        "feature": "Creation-time feature",
+                    },
+                )
+                st.plotly_chart(
+                    apply_plot_theme(reason_chart),
+                    width="stretch",
+                    key="ticket_shap_driver_chart",
+                )
                 for index, reason in reasons.iterrows():
                     render_reason_code_pill(
                         f"RC-{index + 1:02d}",
@@ -874,6 +1064,7 @@ elif page == "Prediction studio":
                         "raises score" if reason["shap_value"] > 0 else "lowers score",
                         f"{reason['shap_value']:+.4f}",
                     )
+                st.subheader("AI supervisor action card")
                 briefing = generate_triage_briefing(
                     base_request.iloc[0].to_dict(),
                     telemetry,
@@ -881,40 +1072,6 @@ elif page == "Prediction studio":
                     counterfactuals,
                 )
                 render_copilot_briefing_card(briefing)
-
-elif page == "Batch prediction center":
-    if _require_model():
-        uploaded = st.file_uploader("Upload request CSV", type=["csv"])
-        st.caption(
-            "Required: created_date. Categorical inputs may be supplied as agency, complaint_type, "
-            "borough, location_type, and open_data_channel_type; omitted values are treated as Unknown. "
-            "Unknown categories are handled by the fitted pipeline."
-        )
-        if uploaded is not None and st.button("Validate and score batch", type="primary"):
-            payload = uploaded.getvalue()
-            if len(payload) > MAX_BATCH_BYTES:
-                st.error(f"CSV exceeds the {MAX_BATCH_BYTES // (1024 * 1024)} MiB upload limit.")
-            else:
-                try:
-                    batch = pd.read_csv(io.BytesIO(payload), low_memory=False)
-                except (pd.errors.ParserError, pd.errors.EmptyDataError, UnicodeDecodeError) as exc:
-                    st.error(f"Could not read the uploaded CSV: {exc}")
-                else:
-                    try:
-                        validated = validate_batch(batch)
-                    except ValueError as exc:
-                        st.error(str(exc))
-                    else:
-                        predictions = predict_requests(model, validated)
-                        export = prediction_export(predictions)
-                        st.success(f"Scored {len(export):,} uploaded records in memory.")
-                        st.dataframe(export.head(1000), width="stretch", hide_index=True)
-                        st.download_button(
-                            "Download scored CSV",
-                            export.to_csv(index=False).encode("utf-8"),
-                            file_name="civicsense_batch_predictions.csv",
-                            mime="text/csv",
-                        )
 
 elif page == "Model evaluation":
     if not METRICS_PATH.exists():
@@ -1106,6 +1263,7 @@ elif page == "Model evaluation":
             "Scores are uncalibrated. The final test partition was held out from candidate selection; "
             "review false negatives and false positives before operational interpretation."
         )
+        _render_drift_panel()
 
 elif page == "Equity audit":
     if model is not None:
@@ -1290,6 +1448,70 @@ elif page == "Reports center":
                 "The saved model metrics in the PDF are overall held-out results, not filtered metrics."
             )
 
+elif page == "Complete Guide":
+    st.subheader("Project files and reproducible workflow")
+    st.write(
+        "Everything below refers to the project root. The bundled CSV is a bounded sample from "
+        "the official NYC Open Data source; it is not a complete citywide extract."
+    )
+    guide_tabs = st.tabs(["Dataset & Notebook", "Screen-to-Code Map", "Team Master Guide"])
+    with guide_tabs[0]:
+        left, right = st.columns(2)
+        left.markdown("**Dataset**")
+        left.code("data/raw/nyc_311_sample.csv", language="text")
+        left.markdown("**Notebook**")
+        left.code("notebooks/CivicSense_AI_End_to_End_Pipeline.ipynb", language="text")
+        right.markdown("**Run locally (Windows PowerShell)**")
+        right.code(
+            "python -m pip install -r requirements.txt\n"
+            "python -m civicsense.train\n"
+            "streamlit run app.py",
+            language="powershell",
+        )
+        right.markdown("**Run locally (macOS/Linux)**")
+        right.code(
+            "python -m pip install -r requirements.txt\n"
+            "python -m civicsense.train\n"
+            "streamlit run app.py",
+            language="bash",
+        )
+        st.caption(
+            "The original saved model is included. Training is only required if that artifact "
+            "is missing or you intentionally run a separate experiment."
+        )
+    with guide_tabs[1]:
+        screen_map = pd.DataFrame(
+            [
+                ("Home & Project Overview", "app.py; civicsense.data; civicsense.ui"),
+                ("Priority Triage Queue", "app.py; civicsense.batch; civicsense.predict; civicsense.assistant"),
+                ("Ticket Risk Simulator", "app.py; civicsense.predict; civicsense.explainability; civicsense.assistant"),
+                ("Visual Analytics", "app.py; civicsense.explainability; civicsense.drift; civicsense.train"),
+                ("Complete Guide", "app.py; docs/Team_Complete_Master_Guide.md; notebooks/"),
+                ("Risk alert threshold", "app.py; models/metadata/model_metadata.json"),
+                ("Borough filter", "app.py; civicsense.data"),
+                ("Queue export", "app.py; civicsense.batch.prediction_export"),
+            ],
+            columns=["Screen or control", "Python backend / source"],
+        )
+        st.dataframe(screen_map, hide_index=True, width="stretch")
+        st.caption(
+            "The repository's two master reports contain the full architectural code map and "
+            "screen-by-screen operating manual."
+        )
+    with guide_tabs[2]:
+        master_path = Path(__file__).resolve().parent / "docs" / "Team_Complete_Master_Guide.md"
+        if master_path.exists():
+            master_text = master_path.read_text(encoding="utf-8")
+            st.markdown(master_text)
+            st.download_button(
+                "Download Team Complete Master Guide",
+                master_text.encode("utf-8"),
+                file_name="Team_Complete_Master_Guide.md",
+                mime="text/markdown",
+            )
+        else:
+            st.error("The Team Complete Master Guide is missing from docs/.")
+
 elif page == "Data dictionary":
     st.subheader("Creation-time feature contract")
     feature_descriptions = {
@@ -1401,15 +1623,31 @@ elif page == "Explainability lab":
             shap_long = shap_values.melt(
                 var_name="feature", value_name="shap_value"
             )
+            shap_long["direction"] = shap_long["shap_value"].map(
+                lambda value: (
+                    "Increases score"
+                    if value > 0
+                    else "Reduces score"
+                    if value < 0
+                    else "No change"
+                )
+            )
             st.plotly_chart(
                 apply_plot_theme(
                     px.strip(
                         shap_long,
                         x="shap_value",
                         y="feature",
-                        color="shap_value",
-                        color_continuous_scale="RdBu",
-                        labels={"shap_value": "Contribution to uncalibrated model score"},
+                        color="direction",
+                        color_discrete_map={
+                            "Increases score": "#EF4444",
+                            "Reduces score": "#10B981",
+                            "No change": "#94A3B8",
+                        },
+                        labels={
+                            "shap_value": "Contribution to uncalibrated model score",
+                            "direction": "Model direction",
+                        },
                         title="Permutation-SHAP impact across sampled requests",
                     )
                 ),
@@ -1644,108 +1882,6 @@ elif page == "Urban intelligence map":
     else:
         st.info("No complaint group has at least 100 resolved records in the filtered sample.")
 
-elif page == "Drift monitor":
-    reference_path = MODEL_DIR / "metadata" / "drift_reference.json"
-    if model is None or not reference_path.exists():
-        st.info("The model or training-only drift reference is unavailable. Rebuild the saved profile first.")
-    else:
-        st.caption(
-            "The default comparison uses the currently acquired open-case slice against the "
-            "training-period reference. This is an offline sample comparison, not live city telemetry."
-        )
-        uploaded = st.file_uploader(
-            "Optional incoming intake batch CSV",
-            type=["csv"],
-            key="drift_batch_upload",
-        )
-        use_uploaded = uploaded is not None and st.button(
-            "Validate and compare uploaded batch", type="primary"
-        )
-        if use_uploaded:
-            try:
-                candidate_records = pd.read_csv(io.BytesIO(uploaded.getvalue()), low_memory=False)
-                candidate_records = validate_batch(candidate_records)
-            except (pd.errors.ParserError, pd.errors.EmptyDataError, UnicodeDecodeError, ValueError) as exc:
-                st.error(f"Could not validate the incoming batch: {exc}")
-                candidate_records = pd.DataFrame()
-        else:
-            candidate_records = records.loc[
-                records["closed_date"].isna() & records["created_date"].notna()
-            ].copy()
-            if candidate_records.empty:
-                st.info("No open records are available in the selected borough filter.")
-        if not candidate_records.empty:
-            incoming_features = make_features(candidate_records)
-            incoming_features["raw_model_score"] = model.predict_proba(incoming_features)[:, 1]
-            reference = json.loads(reference_path.read_text(encoding="utf-8"))
-            drift = monitor_drift(incoming_features, reference)
-            status_columns = st.columns(3)
-            status_columns[0].metric("PSI severity", drift["overall_severity"])
-            status_columns[1].metric("Training reference rows", f"{drift['reference_rows']:,}")
-            status_columns[2].metric("Incoming rows", f"{drift['incoming_rows']:,}")
-            st.subheader("Numeric population stability index")
-            numeric_drift = pd.DataFrame(
-                [
-                    {"feature": feature, **result}
-                    for feature, result in drift["numeric"].items()
-                ]
-            )
-            st.dataframe(numeric_drift, hide_index=True, width="stretch")
-            if not numeric_drift.empty:
-                st.plotly_chart(
-                    apply_plot_theme(
-                        px.bar(
-                            numeric_drift,
-                            x="feature",
-                            y="psi",
-                            color="severity",
-                            title="PSI by intake feature and uncalibrated model score",
-                        )
-                    ),
-                    width="stretch",
-                )
-            st.subheader("Categorical total variation distance")
-            categorical_drift = pd.DataFrame(
-                [
-                    {"feature": feature, **result}
-                    for feature, result in drift["categorical"].items()
-                ]
-            )
-            st.dataframe(categorical_drift, hide_index=True, width="stretch")
-            st.caption(
-                f"Categorical shift detected: {drift['categorical_shift_detected']}. "
-                "PSI bands are descriptive monitoring thresholds. TVD is reported separately "
-                "because PSI cutoffs are not applied to categorical TVD."
-            )
-            st.warning(drift["interpretation"])
-
-elif page == "Data quality":
-    st.subheader("Measured local-sample quality")
-    st.json(data_quality_summary(raw))
-    st.subheader("Source fields and inferred loaded types")
-    schema = pd.DataFrame(
-        {"field": records.columns.astype(str), "dtype": records.dtypes.astype(str).values}
-    )
-    st.dataframe(schema, hide_index=True, width="stretch")
-    st.subheader("Resolution-time outlier check")
-    durations = records.loc[records["duration_days"].notna() & (records["duration_days"] >= 0), "duration_days"]
-    if durations.empty:
-        st.info("No valid resolution durations to inspect.")
-    else:
-        q1, q3 = durations.quantile([0.25, 0.75])
-        iqr = q3 - q1
-        lower = q1 - 1.5 * iqr
-        upper = q3 + 1.5 * iqr
-        st.write(
-            {
-                "Q1 days": float(q1),
-                "Q3 days": float(q3),
-                "IQR upper fence days": float(upper),
-                "Above upper fence": int((durations > upper).sum()),
-                "Outlier treatment": "Retained and reported; no evidence-based cap applied.",
-            }
-        )
-
 elif page == "Grounded analytics assistant":
     st.write(
         "Ask questions in plain language. CivicSense interprets a bounded set of analytics "
@@ -1796,40 +1932,38 @@ elif page == "Grounded analytics assistant":
         st.rerun()
 
 elif page == "Viva defense":
-    viva_path = Path(__file__).resolve().parent / "docs" / "VIVA_DEFENSE_MASTER_GUIDE.md"
-    encyclopedia_path = (
-        Path(__file__).resolve().parent
-        / "docs"
-        / "FILE_BY_FILE_CODEBASE_ENCYCLOPEDIA.md"
+    master_path = (
+        Path(__file__).resolve().parent / "docs" / "Team_Complete_Master_Guide.md"
     )
-    viva_text = viva_path.read_text(encoding="utf-8") if viva_path.exists() else ""
-    encyclopedia_text = (
-        encyclopedia_path.read_text(encoding="utf-8")
-        if encyclopedia_path.exists()
-        else ""
-    )
-    viva_tab, encyclopedia_tab, rubric_tab = st.tabs(
-        ["45-Question Viva Search", "File-by-File Architecture", "6-Point Defense Rubric"]
+    master_text = master_path.read_text(encoding="utf-8") if master_path.exists() else ""
+    viva_tab, demo_tab, rubric_tab = st.tabs(
+        ["40-Question Viva Search", "5-Minute Demo", "6-Point Defense Rubric"]
     )
     with viva_tab:
         question_matches = list(
             re.finditer(
                 r"(?m)^### Q(\d{2})\s*[—-]\s*(.+)$",
-                viva_text,
+                master_text,
             )
         )
         questions = []
-        for index, match in enumerate(question_matches):
-            end = (
-                question_matches[index + 1].start()
-                if index + 1 < len(question_matches)
-                else len(viva_text)
+        for match in question_matches:
+            next_question = re.search(
+                r"(?m)^### Q\d{2}\s*[—-]",
+                master_text[match.end():],
             )
+            next_section = re.search(r"(?m)^##\s+", master_text[match.end():])
+            offsets = [
+                candidate.start()
+                for candidate in (next_question, next_section)
+                if candidate is not None
+            ]
+            end = match.end() + min(offsets) if offsets else len(master_text)
             questions.append(
                 {
                     "number": match.group(1),
                     "question": match.group(2).strip(),
-                    "answer": viva_text[match.end():end].strip(),
+                    "answer": master_text[match.end():end].strip(),
                 }
             )
         search = st.text_input("Search questions and answers", key="viva_search")
@@ -1844,24 +1978,16 @@ elif page == "Viva defense":
             with st.expander(f"Q{item['number']} · {item['question']}"):
                 st.markdown(item["answer"])
         if not questions:
-            st.info("The viva guide will appear here after the project documentation is generated.")
-    with encyclopedia_tab:
-        file_sections = list(
-            re.finditer(r"(?m)^##\s+`?([^`\n]+?)`?\s*$", encyclopedia_text)
-        )
-        file_query = st.text_input("Search files and responsibilities", key="file_search")
-        visible_sections = []
-        for index, match in enumerate(file_sections):
-            end = file_sections[index + 1].start() if index + 1 < len(file_sections) else len(encyclopedia_text)
-            body = encyclopedia_text[match.end():end].strip()
-            if not file_query.strip() or file_query.casefold() in f"{match.group(1)} {body}".casefold():
-                visible_sections.append((match.group(1), body))
-        st.caption(f"{len(visible_sections)} file sections")
-        for filename, body in visible_sections:
-            with st.expander(filename):
-                st.markdown(body)
-        if not file_sections:
-            st.info("The file-by-file architecture guide will appear here after generation.")
+            st.info("The 40 viva questions are included in the Team Complete Master Guide.")
+    with demo_tab:
+        demo_start = master_text.find("## 5-Minute Live Demo")
+        if demo_start >= 0:
+            demo_end = master_text.find("\n## ", demo_start + 4)
+            st.markdown(
+                master_text[demo_start:demo_end if demo_end >= 0 else None]
+            )
+        else:
+            st.info("The timed demo script is included in the Team Complete Master Guide.")
     with rubric_tab:
         rubric = [
             ("What", "State the artifact, finding, or model output being discussed."),
@@ -1879,3 +2005,4 @@ st.caption(
     "CivicSense AI is a research prototype for human review, not a city agency system. "
     "Predictions and explanations are associational and must not be used as automatic service decisions."
 )
+render_team_credits()

@@ -9,48 +9,52 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-NAVIGATION_GROUPS = (
-    (
-        "OPERATIONS",
-        ("Mission Pulse", "Live Triage Queue", "Ticket Deep Dive"),
-    ),
-    (
-        "MODEL INTELLIGENCE",
-        ("Global XAI", "Geo & Temporal Intelligence", "Equity Audit", "Threshold & Calibration Lab"),
-    ),
-    (
-        "GOVERNANCE & LEARNING",
-        ("Drift Monitor", "Reports & Data Dictionary", "Supervisor Copilot & Viva"),
-    ),
+TOP_LEVEL_SECTIONS = (
+    "🏠 Home & Project Overview",
+    "🚨 Priority Triage Queue",
+    "🎛️ Ticket Risk Simulator",
+    "📊 Visual Analytics",
+    "📘 Complete Guide",
 )
 
-WORKSPACE_ROUTES = {
-    "Mission Pulse": ("Executive dashboard", "Complaint explorer"),
-    "Live Triage Queue": ("Risk prioritization queue", "Batch prediction center"),
-    "Ticket Deep Dive": ("Case investigation", "Prediction studio"),
-    "Global XAI": ("Explainability lab",),
-    "Geo & Temporal Intelligence": ("Urban intelligence map",),
-    "Equity Audit": ("Equity audit",),
-    "Threshold & Calibration Lab": ("Model evaluation",),
-    "Drift Monitor": ("Drift monitor", "Data quality"),
-    "Reports & Data Dictionary": ("Reports center", "Data dictionary"),
-    "Supervisor Copilot & Viva": ("Grounded analytics assistant", "Viva defense"),
+SECTION_VIEWS = {
+    TOP_LEVEL_SECTIONS[0]: {"Overview": "Executive dashboard"},
+    TOP_LEVEL_SECTIONS[1]: {
+        "Priority Queue": "Risk prioritization queue",
+    },
+    TOP_LEVEL_SECTIONS[2]: {
+        "New Ticket Simulator": "Prediction studio",
+        "Investigate a Sample Ticket": "Case investigation",
+    },
+    TOP_LEVEL_SECTIONS[3]: {
+        "Global Risk Drivers": "Explainability lab",
+        "NYC Map & Peak Hours": "Urban intelligence map",
+        "Borough Fairness": "Equity audit",
+        "Threshold & Cost": "Model evaluation",
+    },
+    TOP_LEVEL_SECTIONS[4]: {
+        "Guide & Notebook": "Complete Guide",
+        "Data Dictionary": "Data dictionary",
+        "Reports": "Reports center",
+        "Viva Q&A & Rubric": "Viva defense",
+        "Ask CivicSense": "Grounded analytics assistant",
+    },
 }
 
 COLORS = {
-    "background": "#040711",
-    "elevated": "#07101F",
-    "surface": "#0B1324",
-    "surface_strong": "#111D31",
-    "cyan": "#00F5D4",
-    "blue": "#4DA3FF",
-    "teal": "#00E676",
+    "background": "#0B1120",
+    "elevated": "#101A2D",
+    "surface": "#131C31",
+    "surface_strong": "#1B2942",
+    "cyan": "#38BDF8",
+    "blue": "#60A5FA",
+    "teal": "#10B981",
     "violet": "#A78BFA",
-    "amber": "#FF9E00",
-    "coral": "#FF2A5F",
+    "amber": "#F59E0B",
+    "coral": "#EF4444",
     "text": "#F8FAFC",
-    "muted": "#A8B5C8",
-    "border": "rgba(0,245,212,0.18)",
+    "muted": "#C2CDDD",
+    "border": "rgba(56,189,248,0.28)",
 }
 
 CSS = f"""
@@ -336,24 +340,34 @@ def render_hero_command_banner() -> None:
     st.markdown(
         """
         <section class="cs-command-hero">
-          <div class="cs-command-kicker">Civic operations intelligence · NYC 311</div>
           <h1>CivicSense AI</h1>
-          <p>Creation-time resolution-risk research for human-reviewed service operations.</p>
-          <div class="cs-command-status">
-            <span>MODEL PIPELINE · LOCAL</span><span>CREATION-TIME FIREWALL · ENFORCED</span>
-            <span>SHAP XAI · AVAILABLE</span><span>DRIFT TELEMETRY · RESEARCH</span>
-          </div>
-          <div class="cs-team-credit">Academic research prototype · Team details in private submission copy</div>
+          <p>Predicts which NYC 311 requests risk missing their service deadline and explains why.</p>
         </section>
         """,
         unsafe_allow_html=True,
     )
-    with st.expander("Scientific Integrity & Governance Notice"):
+    with st.expander("👋 New Here? How to Use This App in 30 Seconds"):
         st.markdown(
-            "The model uses creation-time fields only. Its scores are uncalibrated rankings; "
-            "the 30-day label is a research benchmark, not an official NYC SLA. SHAP shows "
-            "predictive association, not causation. Review every flag with an authorized "
-            "supervisor; no prediction triggers dispatch or case handling automatically."
+            "1. Start on **Home** for the project, sample evidence, and workflow. "
+            "2. Use **Priority Triage Queue** to rank sampled requests or validate a CSV. "
+            "3. Open **Ticket Risk Simulator** to try one of four ready-made scenarios. "
+            "4. Explore model explanations, borough slices, and threshold trade-offs in "
+            "**Visual Analytics**. 5. Find the notebook, data dictionary, and viva answers "
+            "in **Complete Guide**.\n\n"
+            "Important: the 30-day target is a research benchmark, not an official NYC SLA. "
+            "Scores are uncalibrated, SHAP is associational, and every result requires human review."
+        )
+
+
+def render_team_credits() -> None:
+    from civicsense.config import TEAM_METADATA
+
+    with st.expander("Team & Credits"):
+        st.markdown(
+            f"**{escape(TEAM_METADATA['project_name'])}** · "
+            f"{escape(TEAM_METADATA['academic_idea'])}\n\n"
+            f"Prepared by the {escape(TEAM_METADATA['public_credit'])}. "
+            "Personal student names and IDs are intentionally not included in public materials."
         )
 
 

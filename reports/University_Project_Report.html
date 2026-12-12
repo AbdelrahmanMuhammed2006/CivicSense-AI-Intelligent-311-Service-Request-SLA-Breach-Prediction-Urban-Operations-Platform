@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>University Project Report</title>
+<style>
+@page { size: letter; margin: 0.65in; }
+:root { color-scheme: light; font-family: Inter, "Segoe UI", Arial, sans-serif; color: #172033; background: #f8fafc; }
+body { max-width: 1050px; margin: 2rem auto; padding: 2.5rem; background: white; border: 1px solid #dbe5ef; border-radius: 14px; line-height: 1.65; }
+h1, h2, h3 { color: #0b2942; line-height: 1.25; }
+h1 { font-size: 2rem; border-bottom: 3px solid #38bdf8; padding-bottom: .65rem; }
+h2 { font-size: 1.45rem; margin-top: 2rem; }
+h3 { font-size: 1.12rem; margin-top: 1.5rem; }
+a { color: #0369a1; }
+img { display: block; max-width: 100%; max-height: 680px; height: auto; margin: 1rem auto; object-fit: contain; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .93rem; }
+th, td { border: 1px solid #cbd5e1; padding: .55rem .65rem; text-align: left; vertical-align: top; }
+th { background: #e0f2fe; color: #0b2942; }
+blockquote { border-left: 4px solid #38bdf8; padding: .2rem 1rem; margin-left: 0; color: #475569; }
+code { background: #f1f5f9; padding: .12rem .28rem; border-radius: 4px; }
+pre { overflow-wrap: anywhere; white-space: pre-wrap; background: #f1f5f9; padding: 1rem; border-radius: 8px; }
+@media print { body { max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; } }
+</style>
+</head>
+<body>
+<main><h1>CivicSense AI</h1>
+<h2>University Academic Project Report</h2>
+<ul>
+<li><strong>Project title:</strong> CivicSense AI: Proactive SLA-Breach Risk Intelligence for NYC 311 Service Requests</li>
+<li><strong>Academic idea:</strong> Idea 03 — 311 Service Request SLA-Breach Risk</li>
+<li><strong>Domain:</strong> Smart Cities &amp; Mobility</li>
+<li><strong>Machine-learning task:</strong> Supervised binary classification</li>
+<li><strong>Dataset:</strong> NYC Open Data, 311 Service Requests from 2020 to Present (<code>erm2-nwe9</code>)</li>
+</ul>
+<p><strong>Institution, faculty/department, course, instructor/TA, group/section, and individual roster:</strong> Not reproduced in this public copy. Student names and IDs are withheld as sensitive educational identifiers; missing academic cover details are not invented. Public attribution: <strong>CivicSense AI project team</strong>.</p>
+<h2>Abstract</h2>
+<p>CivicSense AI is a local research prototype that uses information available when an NYC 311 request is created to rank historical analogues against a transparent 30-calendar-day closure benchmark. The system combines a creation-time leakage firewall, right-censor-aware labels, chronological model evaluation, local and global SHAP explanations, a supervisor triage queue, and descriptive monitoring. Its saved scikit-learn pipeline contains a fitted <code>ColumnTransformer</code> and <code>HistGradientBoostingClassifier</code>. On the held-out chronological test set, average precision was 0.6009, ROC-AUC was 0.9592, F1 was 0.5408, and macro F1 computed from the reported confusion matrix was 0.7578. The score is <strong>not calibrated</strong>. The 30-day benchmark is <strong>not an official NYC SLA</strong>, the bounded sample is not citywide-representative, and all outputs are human-reviewed research evidence—not dispatch decisions.</p>
+<h2>1. Project idea and real-world municipal problem</h2>
+<p>NYC 311 receives service requests across many agencies, complaint types, locations, and operating conditions. Work may require inspection, specialist equipment, inter-agency coordination, or follow-up. A supervisor reviewing a large queue may need a consistent way to identify cases that merit earlier attention without confusing a model score with a guaranteed outcome.</p>
+<p>This project studies Idea 03: <strong>311 Service Request SLA-Breach Risk</strong>. For a valid resolved request, the research label is positive when its closure occurs strictly more than 30 calendar days after creation. The model uses only creation-time attributes to produce a ranking signal. The application adds a priority queue, scenario simulator, local explanations, aggregate analytics, and operator-facing caveats. It does not connect to NYC systems, change service requests, or dispatch crews.</p>
+<h3>Research target and cohort</h3>
+<p>The 30-day value is a transparent project benchmark, <strong>not an official citywide or category-specific service deadline</strong>. Dataset <code>due_date</code> is not used as a closure deadline. Open requests are right-censored: their final resolution time is unknown, so they are excluded from supervised labels rather than marked as successful.</p>
+<h2>2. Practical benefits and civic value</h2>
+<table>
+<thead>
+<tr>
+  <th>Audience</th>
+  <th>Bounded research benefit</th>
+  <th>Safeguard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Supervisors</td>
+  <td>Sort sampled open cases for review using a consistent model score and configurable review threshold.</td>
+  <td>The score is uncalibrated; a human verifies the case and applicable policy.</td>
+</tr>
+<tr>
+  <td>Field operations</td>
+  <td>Explore workload patterns by borough, complaint category, and intake time.</td>
+  <td>Aggregate patterns do not establish causes, agency performance, or action effects.</td>
+</tr>
+<tr>
+  <td>Analysts</td>
+  <td>Inspect creation-time features, validation evidence, SHAP associations, and distribution shifts.</td>
+  <td>The sample is capped and representativeness is unestablished.</td>
+</tr>
+<tr>
+  <td>Residents</td>
+  <td>Support research into earlier, more transparent attention to service requests.</td>
+  <td>No resident-level benefit or real-world impact has been measured.</td>
+</tr>
+</tbody>
+</table>
+<p>No prevented-delay count, realized savings, causal intervention effect, or citywide impact is claimed.</p>
+<h2>3. Dataset provenance and creation-time leakage firewall</h2>
+<p><strong>Publisher:</strong> NYC Open Data. <strong>Dataset:</strong> <em>311 Service Requests from 2020 to Present</em>, identifier <code>erm2-nwe9</code>. <strong>Dataset page:</strong> <a href="https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9">data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present</a>. <strong>API metadata:</strong> <a href="https://dev.socrata.com/foundry/data.cityofnewyork.us/erm2-nwe9">Socrata dataset documentation</a>. <strong>Bundled acquisition:</strong> <code>data/raw/nyc_311_sample.csv</code> plus its metadata manifest.</p>
+<p>The deterministic local acquisition contains <strong>53,000 rows</strong>: <strong>49,623 resolved</strong> records eligible for valid supervised outcomes and <strong>3,377 open/right-censored</strong> records whose final outcomes are unknown. This bounded sample is not random and must not be presented as a representative census of NYC requests.</p>
+<h3>Target and allowed intake features</h3>
+<p>The frozen nine-feature model contract is:</p>
+<table>
+<thead>
+<tr>
+  <th>Feature</th>
+  <th>Type</th>
+  <th>Availability</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>created_hour</code></td>
+  <td>Numeric, 0–23</td>
+  <td>Derived from creation timestamp</td>
+</tr>
+<tr>
+  <td><code>created_weekday</code></td>
+  <td>Numeric, Monday=0 through Sunday=6</td>
+  <td>Derived from creation timestamp</td>
+</tr>
+<tr>
+  <td><code>created_month</code></td>
+  <td>Numeric, 1–12</td>
+  <td>Derived from creation timestamp</td>
+</tr>
+<tr>
+  <td><code>created_is_weekend</code></td>
+  <td>Numeric binary</td>
+  <td>Derived from creation timestamp</td>
+</tr>
+<tr>
+  <td><code>agency</code></td>
+  <td>Categorical</td>
+  <td>Recorded at intake</td>
+</tr>
+<tr>
+  <td><code>complaint_type</code></td>
+  <td>Categorical</td>
+  <td>Recorded at intake</td>
+</tr>
+<tr>
+  <td><code>borough</code></td>
+  <td>Categorical</td>
+  <td>Recorded at intake</td>
+</tr>
+<tr>
+  <td><code>location_type</code></td>
+  <td>Categorical</td>
+  <td>Recorded at intake</td>
+</tr>
+<tr>
+  <td><code>open_data_channel_type</code></td>
+  <td>Categorical</td>
+  <td>Recorded at intake</td>
+</tr>
+</tbody>
+</table>
+<p><code>created_date</code> is a transformation input; the pipeline uses only its derived time features. <code>Closed Date</code>, <code>Status</code>, resolution descriptions, update timestamps, elapsed duration, <code>due_date</code>, identifiers, precise coordinates, ZIP codes, and other post-creation or non-approved fields are excluded from the model feature set. The shared schema is enforced in <code>src/civicsense/config.py</code>, <code>data.py</code>, and <code>predict.py</code>.</p>
+<h2>4. Frameworks, libraries, and software stack</h2>
+<table>
+<thead>
+<tr>
+  <th>Area</th>
+  <th>Technologies</th>
+  <th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Language/runtime</td>
+  <td>Python 3.11–3.12</td>
+  <td>Application, data pipeline, modeling, tests</td>
+</tr>
+<tr>
+  <td>Data handling</td>
+  <td>Pandas, NumPy</td>
+  <td>Validation, feature derivation, aggregation</td>
+</tr>
+<tr>
+  <td>Machine learning</td>
+  <td>scikit-learn, joblib</td>
+  <td>Chronological modeling, fitted preprocessing pipeline, model persistence</td>
+</tr>
+<tr>
+  <td>Explainable AI</td>
+  <td>SHAP</td>
+  <td>Local/global model attribution</td>
+</tr>
+<tr>
+  <td>Interactive application</td>
+  <td>Streamlit, Plotly, PyDeck</td>
+  <td>Five-tab interface, charts, maps</td>
+</tr>
+<tr>
+  <td>Notebook</td>
+  <td>Jupyter, JupyterLab, ipykernel, nbformat, nbconvert</td>
+  <td>Reproducible, executed ML walkthrough</td>
+</tr>
+<tr>
+  <td>Reports and packaging</td>
+  <td>Mistune, ReportLab, Python standard library</td>
+  <td>Markdown rendering, PDF generation, verified ZIP packaging</td>
+</tr>
+<tr>
+  <td>Quality assurance</td>
+  <td>pytest, Ruff, Streamlit AppTest</td>
+  <td>Unit tests, lint, UI interaction smoke checks</td>
+</tr>
+<tr>
+  <td>Source control</td>
+  <td>Git and GitHub</td>
+  <td>Version history and project delivery</td>
+</tr>
+</tbody>
+</table>
+<p>Dependency ranges are maintained in <code>requirements.txt</code>; individual environment package versions are not treated as evidence of model quality.</p>
+<h2>5. Machine-learning methodology and evaluation results</h2>
+<h3>Workflow</h3>
+<ol>
+<li>Validate source rows and timestamps; preserve unresolved cases as outcome-unknown.</li>
+<li>Derive the target only for valid resolved records.</li>
+<li>Keep identical creation timestamps together in chronological train/validation/test partitions.</li>
+<li>Fit preprocessing and the estimator within the training pipeline; select candidates and the decision threshold using validation data.</li>
+<li>Hold out the later chronological test period for final reporting.</li>
+<li>Preserve the existing serialized feature schema and fitted pipeline for inference.</li>
+</ol>
+<p>The saved estimator is <code>HistGradientBoostingClassifier</code> inside a scikit-learn <code>Pipeline(ColumnTransformer, classifier)</code>. The model is not retrained merely to add application or report features.</p>
+<h3>Validation candidate comparison</h3>
+<p>The following values come from the stored candidate-comparison results. They are candidate-selection evidence, not final held-out test results. Candidate comparison artifacts store F1 rather than candidate macro F1.</p>
+<table>
+<thead>
+<tr>
+  <th>Validation candidate</th>
+  <th style="text-align:right">F1</th>
+  <th style="text-align:right">Average precision (PR-AUC)</th>
+  <th style="text-align:right">ROC-AUC</th>
+  <th style="text-align:right">Brier diagnostic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Majority baseline</td>
+  <td style="text-align:right">0.0000</td>
+  <td style="text-align:right">0.0421</td>
+  <td style="text-align:right">0.5000</td>
+  <td style="text-align:right">0.0421</td>
+</tr>
+<tr>
+  <td>Logistic regression</td>
+  <td style="text-align:right">0.3883</td>
+  <td style="text-align:right">0.5400</td>
+  <td style="text-align:right">0.9639</td>
+  <td style="text-align:right">0.0872</td>
+</tr>
+<tr>
+  <td>Extra Trees</td>
+  <td style="text-align:right">0.4767</td>
+  <td style="text-align:right">0.6393</td>
+  <td style="text-align:right">0.9667</td>
+  <td style="text-align:right">0.0536</td>
+</tr>
+<tr>
+  <td>HistGradientBoosting</td>
+  <td style="text-align:right">0.5625</td>
+  <td style="text-align:right">0.6720</td>
+  <td style="text-align:right">0.9716</td>
+  <td style="text-align:right">0.0240</td>
+</tr>
+</tbody>
+</table>
+<h3>Chronological held-out test evidence</h3>
+<table>
+<thead>
+<tr>
+  <th>Metric</th>
+  <th style="text-align:right">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Held-out records</td>
+  <td style="text-align:right">7,443</td>
+</tr>
+<tr>
+  <td>Accuracy</td>
+  <td style="text-align:right">0.9523</td>
+</tr>
+<tr>
+  <td>Precision</td>
+  <td style="text-align:right">0.5278</td>
+</tr>
+<tr>
+  <td>Recall</td>
+  <td style="text-align:right">0.5544</td>
+</tr>
+<tr>
+  <td>F1</td>
+  <td style="text-align:right">0.5408</td>
+</tr>
+<tr>
+  <td>Macro F1, calculated from the confusion matrix</td>
+  <td style="text-align:right">0.7578</td>
+</tr>
+<tr>
+  <td>ROC-AUC</td>
+  <td style="text-align:right">0.9592</td>
+</tr>
+<tr>
+  <td>Average precision (PR-AUC)</td>
+  <td style="text-align:right">0.6009</td>
+</tr>
+<tr>
+  <td>Brier score diagnostic</td>
+  <td style="text-align:right">0.02965</td>
+</tr>
+<tr>
+  <td>Expected calibration error diagnostic</td>
+  <td style="text-align:right">0.00600</td>
+</tr>
+<tr>
+  <td>Validation-selected threshold</td>
+  <td style="text-align:right">0.2983</td>
+</tr>
+<tr>
+  <td>Confusion matrix (TN, FP, FN, TP)</td>
+  <td style="text-align:right">6,879; 187; 168; 209</td>
+</tr>
+</tbody>
+</table>
+<p>The threshold was selected on the validation period, not on the held-out test. The saved model is <strong>not calibrated</strong>: Brier score, ECE, and reliability plots are diagnostics and do not establish probability calibration. Threshold sliders are operational scenarios, not automatic decisions.</p>
+<h2>6. Explainable AI, borough audit, and visual evidence</h2>
+<p>Permutation-SHAP attributions identify how the fitted model associates input features with its score relative to a background sample. They do not prove that a feature causes a delay. The dataset contains no treatment or intervention outcomes; the counterfactual interface therefore reports that operational action effects cannot be estimated.</p>
+<p>The borough and agency audit reports support, recall, precision, macro F1, false-alarm rate, observed benchmark rate, and predicted-review rate on the same chronological test cohort. These descriptive slices are not a fairness certification; case mix and operational capacity may differ.</p>
+<h3>Evaluation figures</h3>
+<p><img src="generated/pdf_figures/shap_global_importance.png" alt="Global SHAP feature importance" /></p>
+<p><img src="generated/pdf_figures/validation_model_comparison.png" alt="Held-out model comparison" /></p>
+<p><img src="generated/pdf_figures/benchmark_rate_by_borough.png" alt="Borough research-benchmark rate" /></p>
+<p><img src="generated/pdf_figures/benchmark_rate_by_complaint.png" alt="Complaint research-benchmark rate" /></p>
+<h3>Five-tab application screenshots</h3>
+<p><img src="ui_screenshots/01_home_overview.png" alt="Home and project overview" /></p>
+<p><img src="ui_screenshots/02_triage_queue.png" alt="Priority triage queue" /></p>
+<p><img src="ui_screenshots/03_ticket_simulator.png" alt="Ticket risk simulator" /></p>
+<p><img src="ui_screenshots/04_analytics_shap.png" alt="Visual analytics and SHAP" /></p>
+<p><img src="ui_screenshots/05_guide_viva.png" alt="Complete guide and viva" /></p>
+<h2>7. System overview and team contribution areas</h2>
+<pre><code class="language-text">NYC Open Data 311 sample
+  -&gt; validation, censoring-aware label, creation-time feature firewall
+  -&gt; chronological train / validation / test evaluation
+  -&gt; saved preprocessing + HistGradientBoosting pipeline
+  -&gt; five-tab Streamlit interface: queue, simulator, analytics, guide
+  -&gt; local SHAP, OOD/drift diagnostics, aggregate analysis, human review
+</code></pre>
+<table>
+<thead>
+<tr>
+  <th>Contribution area</th>
+  <th>Project artifact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Data engineering</td>
+  <td>Bounded Socrata acquisition, schema validation, quality diagnostics, right-censor handling</td>
+</tr>
+<tr>
+  <td>Machine learning</td>
+  <td>Creation-time pipeline, chronological evaluation, threshold selection, saved inference artifact</td>
+</tr>
+<tr>
+  <td>Explainability and governance</td>
+  <td>SHAP, OOD support, PSI/TVD monitoring, calibration and fairness cautions</td>
+</tr>
+<tr>
+  <td>Product and interface</td>
+  <td>Five-tab Streamlit workflows, responsive styling, queue, simulator, analytics, and mobile companion</td>
+</tr>
+<tr>
+  <td>Quality and documentation</td>
+  <td>Automated tests, executed notebook, reproducible reports, file map, and viva materials</td>
+</tr>
+</tbody>
+</table>
+<p>The public report does not associate these workstreams with individual student identities.</p>
+<h2>Limitations and responsible use</h2>
+<ul>
+<li>The 30-day project benchmark is not an official NYC SLA or category-specific deadline.</li>
+<li>The acquisition is bounded and deterministic; representativeness and future-cohort performance are unestablished.</li>
+<li>Open requests are right-censored and excluded from supervised labels.</li>
+<li>The score is uncalibrated; threshold sensitivity is not a probability guarantee.</li>
+<li>SHAP attribution, borough metrics, and drift diagnostics are descriptive, not causal findings or fairness guarantees.</li>
+<li>There is no validated intervention effect, live municipal integration, automatic dispatch, or measured resident benefit.</li>
+<li>Operational use would require authoritative targets, representative temporal validation, calibration studies, privacy/security review, accessibility testing, and accountable human governance.</li>
+</ul>
+<h2>References</h2>
+<ol>
+<li>NYC Open Data, <a href="https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9">311 Service Requests from 2020 to Present, dataset <code>erm2-nwe9</code></a>.</li>
+<li>Socrata, <a href="https://dev.socrata.com/foundry/data.cityofnewyork.us/erm2-nwe9">API metadata and documentation</a>.</li>
+<li>scikit-learn, <a href="https://scikit-learn.org/stable/user_guide.html">User Guide</a>.</li>
+<li>SHAP, <a href="https://shap.readthedocs.io/">Documentation</a>.</li>
+<li>Streamlit, <a href="https://docs.streamlit.io/">Documentation</a>.</li>
+<li>Plotly, <a href="https://plotly.com/python/">Python documentation</a>.</li>
+</ol>
+</main>
+</body>
+</html>

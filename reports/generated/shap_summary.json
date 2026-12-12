@@ -1,0 +1,65 @@
+{
+  "explained_rows": 100,
+  "background_rows": 30,
+  "global_importance": [
+    {
+      "feature": "agency",
+      "mean_absolute_shap": 0.0493232541087694
+    },
+    {
+      "feature": "complaint_type",
+      "mean_absolute_shap": 0.020173636170767423
+    },
+    {
+      "feature": "location_type",
+      "mean_absolute_shap": 0.018805796888355097
+    },
+    {
+      "feature": "created_weekday",
+      "mean_absolute_shap": 0.007745171264054943
+    },
+    {
+      "feature": "created_hour",
+      "mean_absolute_shap": 0.0027373742831154823
+    },
+    {
+      "feature": "borough",
+      "mean_absolute_shap": 0.0019410937678726956
+    },
+    {
+      "feature": "open_data_channel_type",
+      "mean_absolute_shap": 0.0019210202651493812
+    },
+    {
+      "feature": "created_month",
+      "mean_absolute_shap": 0.0014945449764440593
+    },
+    {
+      "feature": "created_is_weekend",
+      "mean_absolute_shap": 0.0
+    }
+  ],
+  "local_reasons": [
+    {
+      "feature": "agency",
+      "shap_value": 0.5531803526864971
+    },
+    {
+      "feature": "created_weekday",
+      "shap_value": 0.13064909813503475
+    },
+    {
+      "feature": "complaint_type",
+      "shap_value": 0.0898703130559922
+    },
+    {
+      "feature": "location_type",
+      "shap_value": 0.05406318550618021
+    },
+    {
+      "feature": "created_hour",
+      "shap_value": 0.0072561688559999865
+    }
+  ],
+  "score_note": "Uncalibrated model score; not a calibrated probability."
+}
