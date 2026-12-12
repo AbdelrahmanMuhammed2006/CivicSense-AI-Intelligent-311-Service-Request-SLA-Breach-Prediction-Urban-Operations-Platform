@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
+import pydeck as pdk
 import streamlit as st
 
 from civicsense.assistant import answer_question
@@ -21,6 +22,13 @@ from civicsense.reporting import (
     generate_report_pdf,
     summarize_filtered_requests,
 )
+from civicsense.ui import (
+    apply_plot_theme,
+    inject_theme,
+    render_brand,
+    render_page_intro,
+    render_status_strip,
+)
 
 DATA_PATH = Path(__file__).resolve().parent / "data" / "raw" / "nyc_311_sample.csv"
 METRICS_PATH = REPORT_DIR / "model_metrics.json"
@@ -29,46 +37,10 @@ st.set_page_config(
     page_title="CivicSense AI | NYC 311 Operations",
     page_icon="🏙️",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
-st.markdown(
-    """
-    <style>
-    .stApp { background: #f3f6fa; }
-    .block-container { padding-top: 1.5rem; padding-bottom: 2.5rem; }
-    section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #10293f 0%, #173c55 100%);
-    }
-    section[data-testid="stSidebar"] * { color: #eef5fb; }
-    section[data-testid="stSidebar"] button { border-color: #527188; }
-    h1, h2, h3 { color: #15324b; letter-spacing: -0.02em; }
-    div[data-testid="stMetric"] {
-        background: #ffffff; border: 1px solid #dfe7ef; border-radius: 12px;
-        padding: 1rem 1.1rem; box-shadow: 0 4px 14px rgba(21, 50, 75, 0.045);
-    }
-    div[data-testid="stMetricLabel"] { color: #53687a; }
-    div[data-testid="stMetricValue"] { color: #0c6070; }
-    .civicsense-brand {
-        display: flex; align-items: center; gap: 0.85rem; margin: 0 0 1.2rem;
-        padding: 0.95rem 1.15rem; background: linear-gradient(105deg, #10293f, #176b73);
-        border-radius: 14px; color: #f4fbff; box-shadow: 0 8px 24px rgba(16, 41, 63, 0.13);
-    }
-    .civicsense-mark {
-        display: grid; place-items: center; width: 2.6rem; height: 2.6rem;
-        border-radius: 10px; background: #d3f0e9; color: #12485a; font-weight: 800;
-        letter-spacing: -0.08em;
-    }
-    .civicsense-brand-title { font-size: 1.03rem; font-weight: 750; }
-    .civicsense-brand-subtitle { color: #d4e5ee; font-size: 0.82rem; margin-top: 0.1rem; }
-    div[data-testid="stForm"] {
-        background: #ffffff; border: 1px solid #dfe7ef; border-radius: 14px;
-        padding: 1rem; box-shadow: 0 4px 14px rgba(21, 50, 75, 0.045);
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+inject_theme()
 
 
 @st.cache_data(show_spinner="Loading the local NYC 311 sample...")
@@ -104,10 +76,12 @@ model = get_model(str(MODEL_DIR / "civicsense_pipeline.joblib")) if (
     MODEL_DIR / "civicsense_pipeline.joblib"
 ).exists() else None
 
-st.sidebar.title("CivicSense AI")
+render_brand()
 st.sidebar.caption("NYC 311 · Human-reviewed operations support")
+st.sidebar.markdown("### CivicSense AI")
+st.sidebar.markdown("**WORKSPACE**")
 page = st.sidebar.radio(
-    "Workspace",
+    "Navigate",
     [
         "Executive dashboard",
         "Complaint explorer",
@@ -130,26 +104,32 @@ if model is None:
 else:
     st.sidebar.success("Saved model loaded")
 
-st.markdown(
-    """
-    <div class="civicsense-brand">
-      <div class="civicsense-mark">CS</div>
-      <div>
-        <div class="civicsense-brand-title">CivicSense AI</div>
-        <div class="civicsense-brand-subtitle">311 intelligence · transparent, human-reviewed decision support</div>
-      </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-st.title(page)
+page_decks = {
+    "Executive dashboard": "Command view of the capped 311 sample, historical outcomes, portfolio signals, and model status.",
+    "Complaint explorer": "Search and filter sampled 311 records while precise addresses and coordinates remain withheld.",
+    "Risk prioritization queue": "Rank currently open sampled requests using the saved uncalibrated model score for human investigation.",
+    "Case investigation": "Inspect a request's context, outcome state, prediction, and local model attribution.",
+    "Prediction studio": "Submit intake-time attributes and produce a transparent uncalibrated research-benchmark ranking.",
+    "Batch prediction center": "Validate and score a bounded CSV without using post-intake or outcome fields.",
+    "Model evaluation": "Inspect real chronological validation, held-out test, threshold, and error evidence.",
+    "Reports center": "Filter aggregate sample evidence and export privacy-limited PDF or CSV reports.",
+    "Explainability lab": "Inspect global permutation-SHAP attribution from real resolved sample records.",
+    "Urban intelligence map": "Explore rounded NYC coordinates and borough-level sample coverage.",
+    "Data quality": "Audit source completeness, validity, censoring, outliers, and schema.",
+    "Grounded analytics assistant": "Ask supported local questions and receive data-frame calculations with visible evidence.",
+}
+render_page_intro(page, page_decks[page])
+open_count = int(records["closed_date"].isna().sum()) if "closed_date" in records else 0
+resolved_count = int(records["sla_breach"].notna().sum()) if "sla_breach" in records else 0
+render_status_strip([
+    ("Dataset", f"{len(records):,} local rows"),
+    ("Outcome coverage", f"{resolved_count:,} resolved"),
+    ("Open/unknown", f"{open_count:,} cases"),
+    ("Model", "Loaded" if model is not None else "Untrained"),
+])
 st.caption(
     f"Research benchmark: closure after more than {TARGET_THRESHOLD_DAYS} calendar days. "
-    "Scores are uncalibrated model rankings, not official SLA determinations or calibrated probabilities."
-)
-st.warning(
-    "Decision support only. This local sample is capped and not a random citywide sample. "
-    "Open requests have no verified outcome yet."
+    "All scores are uncalibrated model rankings, not official SLA determinations or calibrated probabilities."
 )
 
 
@@ -234,10 +214,20 @@ if page == "Executive dashboard":
         monthly = records.dropna(subset=["created_date"]).copy()
         monthly["created_month"] = monthly["created_date"].dt.to_period("M").astype(str)
         volume = monthly.groupby("created_month", as_index=False).size()
+        volume_chart = px.area(
+            volume,
+            x="created_month",
+            y="size",
+            markers=True,
+            labels={"created_month": "Creation month", "size": "Requests"},
+        )
+        volume_chart.update_traces(
+            line={"color": "#35D5E8", "width": 3},
+            marker={"size": 6, "color": "#35D5E8"},
+            fillcolor="rgba(53,213,232,.10)",
+        )
         st.plotly_chart(
-            px.line(volume, x="created_month", y="size", markers=True, labels={
-                "created_month": "Creation month", "size": "Requests"
-            }),
+            apply_plot_theme(volume_chart),
             width="stretch",
         )
     with right:
@@ -245,20 +235,33 @@ if page == "Executive dashboard":
         if valid_duration.empty:
             st.info("No valid resolved records in the sample.")
         else:
+            duration_chart = px.histogram(
+                resolved.loc[resolved["duration_days"] >= 0],
+                x="duration_days",
+                nbins=40,
+                labels={"duration_days": "Elapsed calendar days"},
+                title="Closed requests only",
+            )
+            duration_chart.update_traces(
+                marker={"color": "#648BFF", "line": {"color": "#35D5E8", "width": 0.5}},
+                opacity=0.88,
+            )
             st.plotly_chart(
-                px.histogram(
-                    resolved.loc[resolved["duration_days"] >= 0],
-                    x="duration_days",
-                    nbins=40,
-                    labels={"duration_days": "Elapsed calendar days"},
-                    title="Closed requests only",
-                ),
+                apply_plot_theme(duration_chart),
                 width="stretch",
             )
     st.subheader("Requests by borough")
     borough_counts = records["borough"].value_counts().rename_axis("borough").reset_index(name="requests")
+    borough_chart = px.bar(
+        borough_counts,
+        x="borough",
+        y="requests",
+        color="requests",
+        color_continuous_scale=["#17243A", "#648BFF", "#35D5E8"],
+    )
+    borough_chart.update_traces(marker={"line": {"width": 0}})
     st.plotly_chart(
-        px.bar(borough_counts, x="borough", y="requests", color="borough"),
+        apply_plot_theme(borough_chart),
         width="stretch",
     )
     if model is not None and not open_cases.empty:
@@ -492,6 +495,42 @@ elif page == "Model evaluation":
             ("accuracy", "precision", "recall", "f1", "roc_auc", "average_precision"),
         ):
             column.metric(metric.replace("_", " ").title(), f"{test[metric]:.3f}")
+        calibration_cols = st.columns(3)
+        if "brier_score" in test:
+            calibration_cols[0].metric("Brier score", f"{test['brier_score']:.4f}")
+        if "expected_calibration_error" in test:
+            calibration_cols[1].metric(
+                "Expected calibration error",
+                f"{test['expected_calibration_error']:.4f}",
+            )
+        calibration_cols[2].metric(
+            "Calibration status",
+            "Not calibrated",
+            help="Raw predict_proba scores remain uncalibrated.",
+        )
+        if test.get("calibration_bins"):
+            calibration_frame = pd.DataFrame(test["calibration_bins"])
+            calibration_chart = px.scatter(
+                calibration_frame,
+                x="mean_score",
+                y="observed_positive_rate",
+                size="count",
+                hover_data=["lower", "upper", "count"],
+                title="Reliability by score bin",
+                labels={
+                    "mean_score": "Mean model score",
+                    "observed_positive_rate": "Observed positive rate",
+                },
+            )
+            calibration_chart.add_shape(
+                type="line",
+                x0=0,
+                y0=0,
+                x1=1,
+                y1=1,
+                line={"color": "#9EADC2", "width": 1, "dash": "dot"},
+            )
+            st.plotly_chart(apply_plot_theme(calibration_chart), width="stretch")
         st.write("Confusion matrix (rows: actual 0/1; columns: predicted 0/1)")
         st.dataframe(
             pd.DataFrame(
@@ -515,22 +554,22 @@ elif page == "Model evaluation":
         curve_left, curve_right = st.columns(2)
         with curve_left:
             st.plotly_chart(
-                px.line(
+                apply_plot_theme(px.line(
                     roc_frame,
                     x="False positive rate",
                     y="True positive rate",
                     title="Held-out test ROC curve",
-                ),
+                )),
                 width="stretch",
             )
         with curve_right:
             st.plotly_chart(
-                px.line(
+                apply_plot_theme(px.line(
                     pr_frame,
                     x="Recall",
                     y="Precision",
                     title="Held-out test precision-recall curve",
-                ),
+                )),
                 width="stretch",
             )
         st.caption(
@@ -645,15 +684,19 @@ elif page == "Explainability lab":
         if st.button("Compute real global SHAP values"):
             explanation = shap_explanations(model, sample, labeled, max_rows=100)
             importance = global_shap_importance(explanation)
+            shap_chart = px.bar(
+                importance.head(15).sort_values("mean_absolute_shap"),
+                x="mean_absolute_shap",
+                y="feature",
+                orientation="h",
+                labels={"mean_absolute_shap": "Mean absolute SHAP value", "feature": "Intake-time feature"},
+                title="Global model attribution (sampled resolved cases)",
+            )
+            shap_chart.update_traces(
+                marker={"color": "#A78BFA", "line": {"width": 0}}
+            )
             st.plotly_chart(
-                px.bar(
-                    importance.head(15).sort_values("mean_absolute_shap"),
-                    x="mean_absolute_shap",
-                    y="feature",
-                    orientation="h",
-                    labels={"mean_absolute_shap": "Mean absolute SHAP value", "feature": "Intake-time feature"},
-                    title="Global model attribution (sampled resolved cases)",
-                ),
+                apply_plot_theme(shap_chart),
                 width="stretch",
             )
             st.dataframe(importance, hide_index=True, width="stretch")
@@ -678,7 +721,34 @@ elif page == "Urban intelligence map":
                 coordinates = coordinates.loc[coordinates["borough"] == selected]
             coordinates["lat"] = coordinates["latitude"].round(3)
             coordinates["lon"] = coordinates["longitude"].round(3)
-            st.map(coordinates[["lat", "lon"]].rename(columns={"lat": "latitude", "lon": "longitude"}))
+            map_frame = coordinates[["lat", "lon"]].rename(
+                columns={"lat": "latitude", "lon": "longitude"}
+            )
+            scatter_layer = pdk.Layer(
+                "ScatterplotLayer",
+                data=map_frame,
+                get_position="[longitude, latitude]",
+                get_radius=90,
+                get_fill_color=[53, 213, 232, 150],
+                get_line_color=[100, 139, 255, 180],
+                line_width_min_pixels=1,
+                pickable=True,
+            )
+            st.pydeck_chart(
+                pdk.Deck(
+                    map_style=None,
+                    initial_view_state=pdk.ViewState(
+                        latitude=40.7128,
+                        longitude=-74.0060,
+                        zoom=9.1,
+                        pitch=35,
+                        bearing=-8,
+                    ),
+                    layers=[scatter_layer],
+                    tooltip={"text": "Rounded sample point"},
+                ),
+                width="stretch",
+            )
             st.caption(
                 f"{len(coordinates):,} valid mapped source records; coordinates are rounded "
                 "to roughly 100-metre precision for display. Only NYC records are represented."

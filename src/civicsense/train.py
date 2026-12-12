@@ -21,6 +21,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
     average_precision_score,
+    brier_score_loss,
     confusion_matrix,
     f1_score,
     precision_recall_curve,
@@ -192,6 +193,29 @@ def _metrics(
     threshold: float = 0.5,
 ) -> dict[str, Any]:
     scores = model.predict_proba(features)[:, 1]
+    calibrated_labels = np.asarray(target, dtype=int)
+    bin_edges = np.linspace(0.0, 1.0, 11)
+    bin_ids = np.digitize(scores, bin_edges[1:-1], right=True)
+    calibration_bins = []
+    ece = 0.0
+    for bin_id in range(10):
+        in_bin = bin_ids == bin_id
+        count = int(in_bin.sum())
+        if count:
+            mean_score = float(scores[in_bin].mean())
+            observed_rate = float(calibrated_labels[in_bin].mean())
+            weight = count / len(scores)
+            ece += weight * abs(mean_score - observed_rate)
+            calibration_bins.append(
+                {
+                    "bin": bin_id + 1,
+                    "lower": float(bin_edges[bin_id]),
+                    "upper": float(bin_edges[bin_id + 1]),
+                    "count": count,
+                    "mean_score": mean_score,
+                    "observed_positive_rate": observed_rate,
+                }
+            )
     predictions = (scores >= threshold).astype("int8")
     actual = target.to_numpy()
     false_negative_mask = (actual == 1) & (predictions == 0)
@@ -219,6 +243,9 @@ def _metrics(
         "f1": float(f1_score(target, predictions, zero_division=0)),
         "roc_auc": float(roc_auc_score(target, scores)),
         "average_precision": float(average_precision_score(target, scores)),
+        "brier_score": float(brier_score_loss(target, scores)),
+        "expected_calibration_error": float(ece),
+        "calibration_bins": calibration_bins,
         "confusion_matrix": confusion_matrix(target, predictions, labels=[0, 1]).tolist(),
         "positive_count": int(target.sum()),
         "negative_count": int((target == 0).sum()),

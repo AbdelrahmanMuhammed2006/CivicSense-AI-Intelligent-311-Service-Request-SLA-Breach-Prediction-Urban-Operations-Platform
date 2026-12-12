@@ -20,6 +20,9 @@
 - **Verified:** Enhanced the dashboard with support-qualified portfolio signals, refreshed the application styling, and expanded the local assistant with natural-language borough/category filters, volume/rate comparisons, open-case ranking, aggregate evidence, and session-local chat. No external LLM or API is used.
 - **Verified:** Consolidated user-facing project materials into `docs/CivicSense_AI_Complete_Guide.md`; the release builder generates one matching public PDF and removes the superseded individual manuals.
 - **Verified:** One 11-page public complete guide PDF, its Markdown source, a seven-page private report copy, and a 51-file local delivery ZIP were generated; raw data and private files are absent from Git's public worktree.
+- **Verified:** Retrained the HGB pipeline; HGB remains selected with test AP 0.6009, ROC AUC 0.9592, precision 0.5278, recall 0.5544, and F1 0.5408.
+- **Verified:** Added measured Brier/ECE/reliability diagnostics and named univariate/bivariate/multivariate EDA summaries without enabling calibration.
+- **Verified:** Added a reusable dark-first CivicSense shell, shared page/status components, themed Plotly charts, and PyDeck geospatial rendering.
 - **Verified:** Feature commit `9dd8dac1833dbd1b2344acd68e2c4578c5a66fa5` was pushed to `origin/main`.
 - **Verified:** Temporary local Streamlit server returned HTTP 200 `ok` and was stopped.
 - **Verified:** Public-safe source, model, PDFs, and the Reports Center update are committed and pushed to the configured repository.

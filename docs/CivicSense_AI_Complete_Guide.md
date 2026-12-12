@@ -45,7 +45,7 @@ The Streamlit sidebar provides these work areas:
 4. **Case investigation** — inspect an individual sampled case and its model score and local SHAP reasons without treating attributions as causes.
 5. **Prediction studio** — submit creation-time case attributes to the saved pipeline.
 6. **Batch prediction center** — validate a bounded CSV, report invalid rows, score accepted records, and download supported outputs.
-7. **Model evaluation** — review chronological holdout metrics, confusion matrix, threshold, and classification tradeoffs.
+7. **Model evaluation** — review chronological holdout metrics, confusion matrix, threshold, calibration diagnostics, and classification tradeoffs. Calibration diagnostics describe reliability; they do not convert scores into probabilities.
 8. **Reports center** — filter by creation date, borough, and complaint type; inspect aggregate counts/rates; download PDF and aggregate-only CSV. No request IDs, addresses, or coordinates are included in these reports.
 9. **Explainability lab** — view global and local model attribution calculated against actual sample records.
 10. **Urban intelligence map** — inspect available NYC sample coordinates rounded to three decimal places; records outside NYC coordinate bounds are excluded.
@@ -71,7 +71,7 @@ The supervised target is defined only for valid resolved requests. Positive mean
 
 Model features are constrained to information expected at request creation: creation-hour, weekday, month, weekend flag, agency, complaint type, borough, location type, and intake channel. Request IDs, coordinates, status, due date, closure fields, resolution text, and other post-intake information are not model inputs. Preprocessing is part of the serialized scikit-learn pipeline; unknown categories are handled.
 
-Candidate models were compared using chronological data partitions and validation evidence. Identical creation timestamps are kept together across partitions and time-series folds. The held-out test is reserved for final evaluation. The operating threshold was selected on validation data. No probability calibration is deployed.
+Candidate models were compared using chronological data partitions and validation evidence. Identical creation timestamps are kept together across partitions and time-series folds. The held-out test is reserved for final evaluation. The operating threshold was selected on validation data. No probability calibration is deployed. The observatory reports Brier score, expected calibration error, and reliability bins for transparency, not calibrated probability claims.
 
 ### Explainable AI
 
@@ -232,7 +232,7 @@ Use the Batch Prediction Center's on-screen schema guidance and file-size/row li
 
 The pipeline compares a majority baseline and several distinct classifiers, then selects/tunes using chronological validation and time-aware cross-validation. All records sharing an exact creation timestamp stay in the same split/fold. Test results are reported only on the later held-out interval.
 
-The recorded run achieved average precision 0.601, ROC AUC 0.959, precision 0.528, recall 0.554, and F1 0.541 on 7,443 test records at the validation-selected threshold. The project saves the threshold and model metadata. Scores should be treated as uncalibrated ranking signals, not individual probabilities. Performance can shift as service mix, policy, reporting, or data quality changes.
+The recorded run achieved average precision 0.601, ROC AUC 0.959, precision 0.528, recall 0.554, and F1 0.541 on 7,443 test records at the validation-selected threshold. The project saves the threshold and model metadata. Scores should be treated as uncalibrated ranking signals, not individual probabilities. The observatory also reports Brier score, expected calibration error, and score-bin reliability evidence without enabling calibration. Performance can shift as service mix, policy, reporting, or data quality changes.
 
 False positives create unnecessary review; false negatives leave some benchmark-positive cases unflagged. No output automatically changes service priority, entitlement, or agency performance. Compare subgroup performance and inspect data quality before any operational use.
 

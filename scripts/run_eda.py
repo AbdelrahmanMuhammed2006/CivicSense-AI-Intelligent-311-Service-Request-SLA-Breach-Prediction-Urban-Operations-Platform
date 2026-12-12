@@ -193,6 +193,31 @@ def generate_eda(raw: pd.DataFrame) -> dict:
             ),
         ]
     )
+    multivariate = (
+        labeled.groupby(["complaint_type", "borough"], dropna=False)["sla_breach"]
+        .agg(resolved_requests="size", over_30_day_rate="mean")
+        .reset_index()
+    )
+    multivariate = multivariate.loc[
+        multivariate["resolved_requests"] >= MIN_GROUP_SIZE
+    ].sort_values(
+        ["over_30_day_rate", "resolved_requests"], ascending=[False, False]
+    ).head(25)
+    report_lines.extend(
+        [
+            "## Univariate, bivariate, and multivariate summary",
+            "",
+            "- Univariate: resolution duration, request volume, category/borough counts, and missingness are summarized above.",
+            "- Bivariate: category and borough target rates, plus weekday/weekend comparisons, are measured with support thresholds.",
+            "- Multivariate: complaint-type and borough combinations are listed below; rates remain sample associations and require subgroup caution.",
+            "",
+        ]
+    )
+    for _, row in multivariate.head(10).iterrows():
+        report_lines.append(
+            f"- {row['complaint_type']} in {row['borough']}: "
+            f"{row['over_30_day_rate']:.1%} (n={int(row['resolved_requests']):,})"
+        )
     (REPORT_DIR / "EDA_FINDINGS.md").write_text("\n".join(report_lines), encoding="utf-8")
     (REPORT_DIR / "eda_summary.json").write_text(
         json.dumps(
@@ -205,6 +230,7 @@ def generate_eda(raw: pd.DataFrame) -> dict:
                 "complaint_type_rates": category_stats.to_dict(orient="records"),
                 "borough_rates": borough_stats.to_dict(orient="records"),
                 "weekpart_rates": weekpart_stats.to_dict(orient="records"),
+                "multivariate_combinations": multivariate.to_dict(orient="records"),
                 "engineered_features": list(x.columns),
             },
             indent=2,

@@ -1143,6 +1143,8 @@ def collect_delivery_files() -> list[Path]:
             for part in relative.parts
         ):
             continue
+        if relative_text.startswith(("docs/audit/", "docs/design/")):
+            continue
         if relative_text.startswith(("data/raw/", "data/interim/", "data/processed/")):
             continue
         if relative_text.startswith("reports/figures/"):

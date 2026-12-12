@@ -7,6 +7,6 @@
 | 2. Analysis | Reproducible EDA and feature rationale | Phase 1 | Three evidence-backed findings from real sample | Verified |
 | 3. Modeling | Baseline, classifiers, timestamp-safe temporal tuning, test | Phase 1-2 | Validation selection, untouched test, reloadable pipeline | Verified |
 | 4. Explainability | Global and local SHAP | Phase 3 | Real aligned explanations and limitations | Verified |
-| 5. Application | Local Streamlit workflow, portfolio signals, grounded assistant, and filtered aggregate Reports Center | Phase 3-4 | 12 pages and assistant/report interactions smoke-tested; support and limitations visible | Verified |
+| 5. Application | Dark-first local Streamlit command platform, portfolio signals, grounded assistant, Reports Center, and PyDeck map | Phase 3-4 | 12 pages and assistant/report interactions smoke-tested; desktop screenshot and live health verified | Verified |
 | 6. QA and delivery | Tests, unified guide, private ZIP, GitHub release | Phase 5 | Single public guide/PDF valid, privacy scan clean, ZIP integrity verified, push confirmed | Verified |
 | 7. Optional | Hosting and advanced agent capabilities | Phase 6 | Only pursue with authorization and verified core | Deferred |
