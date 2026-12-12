@@ -18,3 +18,4 @@
 - Refreshed the Streamlit visual system and dashboard portfolio signals; expanded the local assistant with natural-language entity filtering, supported aggregate analysis, evidence tables, and session-local chat without an external model.
 - Replaced the separate public user, methodology, architecture, data dictionary, source, compliance, and submission manuals with one maintained complete guide; the delivery builder creates one linked PDF and includes both formats in the private ZIP.
 - Final verification passed: 18 tests, Ruff, all 12 routes, an assistant benchmark query, Reports Center filter/download checks, an 11-page searchable guide PDF, and a 51-file integrity-checked ZIP.
+- Published the enhanced application and consolidated guide in commit `9dd8dac1833dbd1b2344acd68e2c4578c5a66fa5`; updated the handoff and release status.

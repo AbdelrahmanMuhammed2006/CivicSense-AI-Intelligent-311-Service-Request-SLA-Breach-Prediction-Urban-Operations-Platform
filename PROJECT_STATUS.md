@@ -3,8 +3,8 @@
 **Objective:** Deliver CivicSense AI, a reproducible NYC 311 service-request resolution-risk research prototype aligned with Idea 03.
 
 **Current phase:** Delivery
-**Current milestone:** Product experience and unified guide release
-**Current task:** Publish the verified local AI assistant/UI enhancement and consolidated project guide.
+**Current milestone:** Enhanced release published
+**Current task:** None; requested project enhancements are complete.
 
 ## Progress
 
@@ -20,6 +20,7 @@
 - **Verified:** Enhanced the dashboard with support-qualified portfolio signals, refreshed the application styling, and expanded the local assistant with natural-language borough/category filters, volume/rate comparisons, open-case ranking, aggregate evidence, and session-local chat. No external LLM or API is used.
 - **Verified:** Consolidated user-facing project materials into `docs/CivicSense_AI_Complete_Guide.md`; the release builder generates one matching public PDF and removes the superseded individual manuals.
 - **Verified:** One 11-page public complete guide PDF, its Markdown source, a seven-page private report copy, and a 51-file local delivery ZIP were generated; raw data and private files are absent from Git's public worktree.
+- **Verified:** Feature commit `9dd8dac1833dbd1b2344acd68e2c4578c5a66fa5` was pushed to `origin/main`.
 - **Verified:** Temporary local Streamlit server returned HTTP 200 `ok` and was stopped.
 - **Verified:** Public-safe source, model, PDFs, and the Reports Center update are committed and pushed to the configured repository.
 - **Verified:** Student IDs, raw data, private report, and local ZIP remain outside the public Git tree.
@@ -35,15 +36,15 @@
 
 ## Remaining work and blockers
 
-- **Remaining:** Inspect the final packaging/reference diff, then commit and push the verified enhancement.
+- **Remaining:** None for the local academic prototype. Hosted deployment and external generative AI remain explicitly deferred.
 - **Blocked:** None.
 - **Known limitations:** See `KNOWN_ISSUES.md`; no hosted deployment, paid LLM, or official resolution SLA is claimed.
 - **User action required:** None.
 
 ## Release state
 
-- **Tests:** 18 tests passed; Ruff passed; all 12 AppTest routes passed. Reports Center filter/download controls and a grounded assistant benchmark comparison passed end-to-end.
-- **Git:** Previous release is committed and pushed on `main`; current UI/assistant/documentation enhancement is not yet committed. Private report materials and local ZIP remain excluded from Git.
-- **Last successful checkpoint:** Previous verified release commit `e7b1ecb24343f44505962f91727b2e0b268e7544` on `origin/main`.
+- **Tests:** 18 tests passed; Ruff passed; all 12 AppTest routes passed. Reports Center filter/download controls and grounded assistant queries passed end-to-end; the consolidated guide PDF and ZIP integrity/privacy checks passed.
+- **Git:** Enhanced release is committed and pushed on `main`. Private report materials and local ZIP remain excluded from Git.
+- **Last successful checkpoint:** `9dd8dac1833dbd1b2344acd68e2c4578c5a66fa5` on `origin/main`.
 - **Current risk:** Medium for any real-world operational use because the sample is non-random, scores are uncalibrated, and the 30-day target is not an official SLA.
-- **Next exact actions:** Complete reference cleanup, rerun the final builder, confirm `docs/` and ZIP contain only the unified public guide, then commit and push.
+- **Next exact actions:** None required. Launch locally with the commands in the unified guide; hosting is deferred unless separately authorized.
