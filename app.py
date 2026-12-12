@@ -1,0 +1,604 @@
+"""CivicSense AI Streamlit application."""
+
+from __future__ import annotations
+
+import io
+import json
+from pathlib import Path
+
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+
+from civicsense.batch import MAX_BATCH_BYTES, prediction_export, validate_batch
+from civicsense.config import MODEL_DIR, REPORT_DIR, TARGET_THRESHOLD_DAYS
+from civicsense.data import build_training_data, clean_records, data_quality_summary
+from civicsense.explainability import global_shap_importance, local_shap_reasons, shap_explanations
+from civicsense.predict import load_model, predict_requests
+
+DATA_PATH = Path(__file__).resolve().parent / "data" / "raw" / "nyc_311_sample.csv"
+METRICS_PATH = REPORT_DIR / "model_metrics.json"
+
+st.set_page_config(
+    page_title="CivicSense AI | NYC 311 Operations",
+    page_icon="🏙️",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+
+@st.cache_data(show_spinner="Loading the local NYC 311 sample...")
+def load_records(path: str) -> pd.DataFrame:
+    return pd.read_csv(path, dtype={"unique_key": "string"}, low_memory=False)
+
+
+@st.cache_resource(show_spinner=False)
+def get_model(path: str):
+    return load_model(Path(path))
+
+
+def _show_setup_state() -> None:
+    st.title("CivicSense AI")
+    st.subheader("311 Service Request Resolution-Risk Decision Support")
+    st.info(
+        "The local dataset has not been acquired yet. From the project root, run "
+        "`python -m civicsense.ingest`, then `python -m civicsense.train`."
+    )
+    st.caption(
+        "The NYC Open Data sample is bounded and locally stored. Open requests have "
+        "unknown outcomes; the 30-day target is a research benchmark, not an official SLA."
+    )
+
+
+if not DATA_PATH.exists():
+    _show_setup_state()
+    st.stop()
+
+raw = load_records(str(DATA_PATH))
+records, quality = clean_records(raw)
+model = get_model(str(MODEL_DIR / "civicsense_pipeline.joblib")) if (
+    MODEL_DIR / "civicsense_pipeline.joblib"
+).exists() else None
+
+st.sidebar.title("CivicSense AI")
+st.sidebar.caption("NYC 311 · Human-reviewed operations support")
+page = st.sidebar.radio(
+    "Workspace",
+    [
+        "Executive dashboard",
+        "Complaint explorer",
+        "Risk prioritization queue",
+        "Case investigation",
+        "Prediction studio",
+        "Batch prediction center",
+        "Model evaluation",
+        "Explainability lab",
+        "Urban intelligence map",
+        "Data quality",
+        "Grounded analytics assistant",
+    ],
+)
+st.sidebar.divider()
+st.sidebar.caption(f"Local sample: {len(records):,} source records")
+if model is None:
+    st.sidebar.warning("No trained model loaded")
+else:
+    st.sidebar.success("Saved model loaded")
+
+st.title(page)
+st.caption(
+    f"Research benchmark: closure after more than {TARGET_THRESHOLD_DAYS} calendar days. "
+    "Scores are uncalibrated model rankings, not official SLA determinations or calibrated probabilities."
+)
+st.warning(
+    "Decision support only. This local sample is capped and not a random citywide sample. "
+    "Open requests have no verified outcome yet."
+)
+
+
+def _outcome_rows(frame: pd.DataFrame) -> pd.DataFrame:
+    return frame.loc[frame["sla_breach"].notna()].copy()
+
+
+def _require_model() -> bool:
+    if model is None:
+        st.info("Train the real-data pipeline first: `python -m civicsense.train`.")
+        return False
+    return True
+
+
+def _empty_map_message() -> bool:
+    for column in ("latitude", "longitude"):
+        if column not in records.columns:
+            st.info("No coordinates were included in this acquisition.")
+            return True
+    if records[["latitude", "longitude"]].dropna().empty:
+        st.info("No valid coordinates are available in the local sample.")
+        return True
+    return False
+
+
+if page == "Executive dashboard":
+    resolved = _outcome_rows(records)
+    open_cases = records.loc[records["closed_date"].isna()]
+    valid_duration = records.loc[
+        records["duration_days"].notna() & (records["duration_days"] >= 0),
+        "duration_days",
+    ]
+    kpis = st.columns(4)
+    kpis[0].metric("Requests in sample", f"{len(records):,}")
+    kpis[1].metric("Resolved outcomes", f"{len(resolved):,}")
+    kpis[2].metric("Open / unknown outcome", f"{len(open_cases):,}")
+    breach_rate = float(resolved["sla_breach"].mean()) if not resolved.empty else float("nan")
+    kpis[3].metric(
+        "Over 30-day benchmark",
+        f"{breach_rate:.1%}" if pd.notna(breach_rate) else "Unavailable",
+    )
+
+    left, right = st.columns(2)
+    with left:
+        st.subheader("Request volume over time")
+        monthly = records.dropna(subset=["created_date"]).copy()
+        monthly["created_month"] = monthly["created_date"].dt.to_period("M").astype(str)
+        volume = monthly.groupby("created_month", as_index=False).size()
+        st.plotly_chart(
+            px.line(volume, x="created_month", y="size", markers=True, labels={
+                "created_month": "Creation month", "size": "Requests"
+            }),
+            width="stretch",
+        )
+    with right:
+        st.subheader("Resolution time distribution")
+        if valid_duration.empty:
+            st.info("No valid resolved records in the sample.")
+        else:
+            st.plotly_chart(
+                px.histogram(
+                    resolved.loc[resolved["duration_days"] >= 0],
+                    x="duration_days",
+                    nbins=40,
+                    labels={"duration_days": "Elapsed calendar days"},
+                    title="Closed requests only",
+                ),
+                width="stretch",
+            )
+    st.subheader("Requests by borough")
+    borough_counts = records["borough"].value_counts().rename_axis("borough").reset_index(name="requests")
+    st.plotly_chart(
+        px.bar(borough_counts, x="borough", y="requests", color="borough"),
+        width="stretch",
+    )
+    if model is not None and not open_cases.empty:
+        queue = predict_requests(model, open_cases)
+        st.subheader("Highest-scored recent open requests")
+        st.dataframe(
+            queue.sort_values("risk_score", ascending=False)
+            .head(10)[["unique_key", "complaint_type", "borough", "created_date", "risk_score", "risk_category"]],
+            width="stretch",
+            hide_index=True,
+        )
+    st.caption(
+        f"Median valid resolution time in this sample: "
+        f"{valid_duration.median():.2f} calendar days."
+        if not valid_duration.empty
+        else "Median resolution time unavailable."
+    )
+
+elif page == "Complaint explorer":
+    left, middle, right = st.columns(3)
+    boroughs = ["All"] + sorted(records["borough"].dropna().astype(str).unique().tolist())
+    categories = ["All"] + sorted(records["complaint_type"].dropna().astype(str).unique().tolist())
+    selected_borough = left.selectbox("Borough", boroughs)
+    selected_category = middle.selectbox("Problem / complaint type", categories)
+    query = right.text_input("Search request ID")
+    filtered = records.copy()
+    if selected_borough != "All":
+        filtered = filtered.loc[filtered["borough"] == selected_borough]
+    if selected_category != "All":
+        filtered = filtered.loc[filtered["complaint_type"] == selected_category]
+    if query.strip() and "unique_key" in filtered:
+        filtered = filtered.loc[filtered["unique_key"].astype(str).str.contains(query.strip(), regex=False)]
+    st.caption(f"{len(filtered):,} matching sampled records")
+    columns = [
+        name for name in (
+            "unique_key", "created_date", "closed_date", "agency",
+            "complaint_type", "borough", "status", "duration_days", "sla_breach",
+        ) if name in filtered.columns
+    ]
+    st.dataframe(filtered[columns].head(1000), width="stretch", hide_index=True)
+    st.caption("At most 1,000 matching rows are displayed. Addresses and precise coordinates are withheld.")
+
+elif page == "Risk prioritization queue":
+    if _require_model():
+        if st.button("Score currently open sampled requests"):
+            open_cases = records.loc[
+                records["closed_date"].isna() & records["created_date"].notna()
+            ].copy()
+            if open_cases.empty:
+                st.info("There are no currently open requests in this local sample.")
+            else:
+                queue = predict_requests(model, open_cases)
+                st.session_state["risk_queue"] = queue.sort_values(
+                    "risk_score", ascending=False
+                )
+        queue = st.session_state.get("risk_queue")
+        if queue is not None:
+            boroughs = ["All"] + sorted(queue["borough"].astype(str).unique().tolist())
+            selected = st.selectbox("Filter borough", boroughs)
+            visible = queue if selected == "All" else queue.loc[queue["borough"] == selected]
+            st.caption(
+                f"{len(visible):,} open requests; sort order is an uncalibrated score, "
+                "not a probability or confirmed breach."
+            )
+            st.dataframe(
+                visible[
+                    ["unique_key", "complaint_type", "borough", "created_date", "risk_score", "risk_category"]
+                ],
+                width="stretch",
+                hide_index=True,
+            )
+            export_columns = [
+                "unique_key",
+                "complaint_type",
+                "borough",
+                "created_date",
+                "risk_score",
+                "risk_category",
+            ]
+            csv = visible[export_columns].to_csv(index=False).encode("utf-8")
+            st.download_button(
+                "Export visible queue as CSV",
+                csv,
+                file_name="civicsense_open_request_risk_queue.csv",
+                mime="text/csv",
+            )
+        else:
+            st.info("Run the scoring action to populate the queue from actual open source records.")
+
+elif page == "Case investigation":
+    identifiers = records["unique_key"].dropna().astype(str)
+    case_id = st.text_input("NYC 311 request ID", value="")
+    if st.button("Investigate request"):
+        matches = records.loc[records["unique_key"].astype(str) == case_id.strip()]
+        if matches.empty:
+            st.error("That request ID is not in the locally acquired sample.")
+        else:
+            case = matches.iloc[[0]].copy()
+            st.session_state["investigation_case"] = case
+    case = st.session_state.get("investigation_case")
+    if case is not None:
+        details = case.iloc[0]
+        st.write(
+            {
+                "Request ID": str(details.get("unique_key", "")),
+                "Problem": details.get("complaint_type", "Unknown"),
+                "Agency": details.get("agency", "Unknown"),
+                "Borough": details.get("borough", "Unknown"),
+                "Created": str(details.get("created_date", "")),
+                "Outcome": (
+                    "Open; final outcome unknown"
+                    if pd.isna(details.get("closed_date"))
+                    else (
+                        f"Closed after {details.get('duration_days'):.2f} calendar days"
+                        if pd.notna(details.get("duration_days"))
+                        and details.get("duration_days") >= 0
+                        else "Closure date precedes creation date; outcome excluded as invalid"
+                    )
+                ),
+            }
+        )
+        if _require_model():
+            prediction = predict_requests(model, case)
+            score = float(prediction.iloc[0]["risk_score"])
+            st.metric("Uncalibrated risk ranking score", f"{score:.3f}")
+            st.caption(str(prediction.iloc[0]["score_interpretation"]))
+            if st.button("Explain this case with SHAP"):
+                explanation = shap_explanations(model, case, records, max_rows=1)
+                st.dataframe(local_shap_reasons(explanation), hide_index=True, width="stretch")
+                st.caption(
+                    "Positive SHAP values push the model score toward the 30-day benchmark. "
+                    "Contributions describe model behavior, not causality."
+                )
+
+elif page == "Prediction studio":
+    if _require_model():
+        with st.form("prediction_form"):
+            left, right = st.columns(2)
+            category_options = sorted(records["complaint_type"].dropna().astype(str).unique().tolist())
+            agency_options = sorted(records["agency"].dropna().astype(str).unique().tolist())
+            borough_options = sorted(records["borough"].dropna().astype(str).unique().tolist())
+            location_options = sorted(records["location_type"].dropna().astype(str).unique().tolist())
+            channel_options = sorted(
+                records["open_data_channel_type"].dropna().astype(str).unique().tolist()
+            )
+            complaint_type = left.selectbox("Problem / complaint type", category_options)
+            agency = right.selectbox("Responding agency", agency_options)
+            borough = left.selectbox("Borough", borough_options)
+            location_type = right.selectbox("Location type", location_options)
+            channel = left.selectbox("Submission channel", channel_options)
+            created_day = right.date_input("Request creation date")
+            created_hour = left.slider("Creation hour", min_value=0, max_value=23, value=12)
+            submitted = st.form_submit_button("Estimate research-benchmark risk")
+        if submitted:
+            request = pd.DataFrame(
+                [{
+                    "created_date": pd.Timestamp(created_day) + pd.Timedelta(hours=created_hour),
+                    "complaint_type": complaint_type,
+                    "agency": agency,
+                    "borough": borough,
+                    "location_type": location_type,
+                    "open_data_channel_type": channel,
+                }]
+            )
+            score = float(predict_requests(model, request).iloc[0]["risk_score"])
+            st.session_state["studio_request"] = request
+            st.session_state["studio_score"] = score
+        if "studio_score" in st.session_state:
+            st.metric("Uncalibrated ranking score", f"{st.session_state['studio_score']:.3f}")
+            st.caption(
+                "This is not a calibrated probability. Actual benchmark outcomes are only known "
+                "after a request closes."
+            )
+            if st.button("Show local SHAP reason codes"):
+                explanation = shap_explanations(
+                    model, st.session_state["studio_request"], records, max_rows=1
+                )
+                st.dataframe(local_shap_reasons(explanation), hide_index=True, width="stretch")
+
+elif page == "Batch prediction center":
+    if _require_model():
+        uploaded = st.file_uploader("Upload request CSV", type=["csv"])
+        st.caption(
+            "Required: created_date. Categorical inputs may be supplied as agency, complaint_type, "
+            "borough, location_type, and open_data_channel_type; omitted values are treated as Unknown. "
+            "Unknown categories are handled by the fitted pipeline."
+        )
+        if uploaded is not None and st.button("Validate and score batch"):
+            payload = uploaded.getvalue()
+            if len(payload) > MAX_BATCH_BYTES:
+                st.error(f"CSV exceeds the {MAX_BATCH_BYTES // (1024 * 1024)} MiB upload limit.")
+            else:
+                try:
+                    batch = pd.read_csv(io.BytesIO(payload), low_memory=False)
+                except (pd.errors.ParserError, pd.errors.EmptyDataError, UnicodeDecodeError) as exc:
+                    st.error(f"Could not read the uploaded CSV: {exc}")
+                else:
+                    try:
+                        validated = validate_batch(batch)
+                    except ValueError as exc:
+                        st.error(str(exc))
+                    else:
+                        predictions = predict_requests(model, validated)
+                        export = prediction_export(predictions)
+                        st.success(f"Scored {len(export):,} uploaded records in memory.")
+                        st.dataframe(export.head(1000), width="stretch", hide_index=True)
+                        st.download_button(
+                            "Download scored CSV",
+                            export.to_csv(index=False).encode("utf-8"),
+                            file_name="civicsense_batch_predictions.csv",
+                            mime="text/csv",
+                        )
+
+elif page == "Model evaluation":
+    if not METRICS_PATH.exists():
+        st.info("No measured evaluation report yet. Run `python -m civicsense.train`.")
+    else:
+        metrics = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+        st.subheader("Chronological validation comparison")
+        comparison = pd.DataFrame(metrics["comparison"])
+        visible_metrics = [
+            "model", "tuned", "accuracy", "precision", "recall", "f1",
+            "roc_auc", "average_precision", "fit_seconds",
+        ]
+        st.dataframe(comparison[visible_metrics], width="stretch", hide_index=True)
+        st.subheader("Untouched chronological test period")
+        test = metrics["test_metrics"]
+        metrics_cols = st.columns(6)
+        for column, metric in zip(
+            metrics_cols,
+            ("accuracy", "precision", "recall", "f1", "roc_auc", "average_precision"),
+        ):
+            column.metric(metric.replace("_", " ").title(), f"{test[metric]:.3f}")
+        st.write("Confusion matrix (rows: actual 0/1; columns: predicted 0/1)")
+        st.dataframe(
+            pd.DataFrame(
+                test["confusion_matrix"],
+                index=["Actual 0", "Actual 1"],
+                columns=["Predicted 0", "Predicted 1"],
+            )
+        )
+        error_cols = st.columns(2)
+        error_cols[0].metric("False positives", f"{test['false_positive_count']:,}")
+        error_cols[1].metric("False negatives", f"{test['false_negative_count']:,}")
+        roc = test["curves"]["roc"]
+        roc_frame = pd.DataFrame(
+            {
+                "False positive rate": roc["false_positive_rate"],
+                "True positive rate": roc["true_positive_rate"],
+            }
+        )
+        pr = test["curves"]["precision_recall"]
+        pr_frame = pd.DataFrame({"Recall": pr["recall"], "Precision": pr["precision"]})
+        curve_left, curve_right = st.columns(2)
+        with curve_left:
+            st.plotly_chart(
+                px.line(
+                    roc_frame,
+                    x="False positive rate",
+                    y="True positive rate",
+                    title="Held-out test ROC curve",
+                ),
+                width="stretch",
+            )
+        with curve_right:
+            st.plotly_chart(
+                px.line(
+                    pr_frame,
+                    x="Recall",
+                    y="Precision",
+                    title="Held-out test precision-recall curve",
+                ),
+                width="stretch",
+            )
+        st.caption(
+            "Scores are uncalibrated. The final test partition was held out from candidate selection; "
+            "review false negatives and false positives before operational interpretation."
+        )
+
+elif page == "Explainability lab":
+    st.write(
+        "Global and local SHAP attributions use the saved pipeline, actual sampled requests, "
+        "and the original intake-time feature names."
+    )
+    st.caption(
+        "SHAP describes how features contribute to this fitted model's score relative to a "
+        "background sample; it does not prove causation or policy relevance."
+    )
+    if _require_model():
+        labeled_features, _, labeled, _ = build_training_data(raw)
+        sample = labeled.sample(n=min(100, len(labeled)), random_state=42)
+        if st.button("Compute real global SHAP values"):
+            explanation = shap_explanations(model, sample, labeled, max_rows=100)
+            importance = global_shap_importance(explanation)
+            st.plotly_chart(
+                px.bar(
+                    importance.head(15).sort_values("mean_absolute_shap"),
+                    x="mean_absolute_shap",
+                    y="feature",
+                    orientation="h",
+                    labels={"mean_absolute_shap": "Mean absolute SHAP value", "feature": "Intake-time feature"},
+                    title="Global model attribution (sampled resolved cases)",
+                ),
+                width="stretch",
+            )
+            st.dataframe(importance, hide_index=True, width="stretch")
+            st.caption(f"Computed on {len(sample):,} sampled, resolved records.")
+
+elif page == "Urban intelligence map":
+    if not _empty_map_message():
+        coordinates = records.dropna(subset=["latitude", "longitude"]).copy()
+        coordinates["latitude"] = pd.to_numeric(coordinates["latitude"], errors="coerce")
+        coordinates["longitude"] = pd.to_numeric(coordinates["longitude"], errors="coerce")
+        coordinates = coordinates.dropna(subset=["latitude", "longitude"])
+        coordinates = coordinates.loc[
+            coordinates["latitude"].between(40.4, 41.0)
+            & coordinates["longitude"].between(-74.3, -73.6)
+        ]
+        if coordinates.empty:
+            st.info("No valid NYC coordinates remain after range checks.")
+        else:
+            boroughs = ["All"] + sorted(coordinates["borough"].astype(str).unique().tolist())
+            selected = st.selectbox("Borough filter", boroughs)
+            if selected != "All":
+                coordinates = coordinates.loc[coordinates["borough"] == selected]
+            coordinates["lat"] = coordinates["latitude"].round(3)
+            coordinates["lon"] = coordinates["longitude"].round(3)
+            st.map(coordinates[["lat", "lon"]].rename(columns={"lat": "latitude", "lon": "longitude"}))
+            st.caption(
+                f"{len(coordinates):,} valid mapped source records; coordinates are rounded "
+                "to roughly 100-metre precision for display. Only NYC records are represented."
+            )
+
+elif page == "Data quality":
+    st.subheader("Measured local-sample quality")
+    st.json(data_quality_summary(raw))
+    st.subheader("Source fields and inferred loaded types")
+    schema = pd.DataFrame(
+        {"field": records.columns.astype(str), "dtype": records.dtypes.astype(str).values}
+    )
+    st.dataframe(schema, hide_index=True, width="stretch")
+    st.subheader("Resolution-time outlier check")
+    durations = records.loc[records["duration_days"].notna() & (records["duration_days"] >= 0), "duration_days"]
+    if durations.empty:
+        st.info("No valid resolution durations to inspect.")
+    else:
+        q1, q3 = durations.quantile([0.25, 0.75])
+        iqr = q3 - q1
+        lower = q1 - 1.5 * iqr
+        upper = q3 + 1.5 * iqr
+        st.write(
+            {
+                "Q1 days": float(q1),
+                "Q3 days": float(q3),
+                "IQR upper fence days": float(upper),
+                "Above upper fence": int((durations > upper).sum()),
+                "Outlier treatment": "Retained and reported; no evidence-based cap applied.",
+            }
+        )
+
+elif page == "Grounded analytics assistant":
+    st.write(
+        "This local assistant uses a small set of explicit, data-grounded calculations; it does "
+        "not call a hosted LLM or invent answers."
+    )
+    question = st.text_input(
+        "Ask about the loaded sample",
+        placeholder="For example: What share of resolved sampled requests exceeded 30 days?",
+    )
+    if st.button("Answer from local data") and question.strip():
+        text = question.casefold()
+        resolved = _outcome_rows(records)
+        if "breach" in text or "30 day" in text or "30-day" in text:
+            if resolved.empty:
+                st.info("There are no resolved records with valid dates in the loaded sample.")
+            else:
+                rate = resolved["sla_breach"].mean()
+                st.write(
+                    f"{rate:.1%} of the {len(resolved):,} valid resolved records in this "
+                    "local sample exceeded the 30-calendar-day research benchmark. "
+                    "This is not an official NYC SLA rate."
+                )
+        elif "median" in text or "resolution time" in text:
+            durations = resolved["duration_days"].dropna()
+            if durations.empty:
+                st.info("There are no valid resolution durations in the loaded sample.")
+            else:
+                st.write(
+                    f"The median elapsed resolution time among {len(durations):,} "
+                    f"valid resolved sampled records is {durations.median():.2f} calendar days."
+                )
+        elif "borough" in text or "most common" in text or "volume" in text:
+            counts = records["borough"].value_counts()
+            if counts.empty:
+                st.info("No borough values are available in the loaded sample.")
+            else:
+                borough = str(counts.index[0])
+                st.write(
+                    f"{borough} has the most records in this sample "
+                    f"({int(counts.iloc[0]):,} of {len(records):,}). "
+                    "The sample is bounded and not citywide-representative."
+                )
+        elif "open" in text or "unknown outcome" in text:
+            open_count = int(records["closed_date"].isna().sum())
+            st.write(
+                f"{open_count:,} of {len(records):,} sampled requests currently have no "
+                "closure timestamp. Their final outcomes are unknown, not negative labels."
+            )
+        elif "risk" in text and _require_model():
+            open_cases = records.loc[
+                records["closed_date"].isna() & records["created_date"].notna()
+            ]
+            if open_cases.empty:
+                st.info("No open cases are available in this local sample.")
+            else:
+                scored = predict_requests(model, open_cases).sort_values(
+                    "risk_score", ascending=False
+                )
+                st.dataframe(
+                    scored.head(10)[
+                        ["unique_key", "complaint_type", "borough", "risk_score", "risk_category"]
+                    ],
+                    hide_index=True,
+                    width="stretch",
+                )
+        else:
+            st.info(
+                "Supported questions: 30-day benchmark share, median resolution time, "
+                "borough/request volume, open requests, or open-case risk ranking."
+            )
+
+st.divider()
+st.caption(
+    "CivicSense AI is a research prototype for human review, not a city agency system. "
+    "Predictions and explanations are associational and must not be used as automatic service decisions."
+)

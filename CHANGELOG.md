@@ -1,0 +1,13 @@
+# Changelog
+
+## 2026-12-12
+- Inspected the two supplied academic PDFs and captured the Idea 03 and rubric requirements.
+- Confirmed the specified GitHub repository was empty and cloned it locally.
+- Inspected the official NYC 311 dataset metadata and verified live API access.
+- Recorded that the dataset's `due_date` is an expected update date, not necessarily a resolution deadline.
+- Acquired and audited a bounded 53,000-row real-data sample; excluded 3,377 unresolved/right-censored outcomes from supervised training.
+- Trained and evaluated a baseline and four classifier variants with chronological timestamp-grouped splits; selected HistGradientBoosting using validation average precision.
+- Built the local Streamlit platform, batch prediction/export, deterministic analytics assistant, and real global/local SHAP explanations.
+- Added timestamp-preserving time-series CV after auditing split-boundary behavior.
+- Generated the project report, code explanation, setup guide, testing report, academic compliance PDF, technology summary, demo guide, private report, and final local ZIP.
+- Added a delivery builder that runs pytest, Ruff, and an AppTest smoke check for all 11 routes before regenerating artifacts.
