@@ -88,6 +88,12 @@ section[data-testid="stSidebar"] [data-testid="stButton"] > button {{
   background: transparent;
   transition: transform 160ms ease, background 160ms ease, border-color 160ms ease, color 160ms ease;
 }}
+section[data-testid="stSidebar"] [data-testid="stButton"] > button > div,
+section[data-testid="stSidebar"] [data-testid="stButton"] [data-testid="stMarkdownContainer"] {{
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}}
 section[data-testid="stSidebar"] [data-testid="stButton"] > button:hover {{
   transform: translateX(2px);
   background: rgba(255,255,255,.045);
@@ -281,6 +287,17 @@ div[data-testid="stForm"] {{
 @media (max-width: 900px) {{
   .block-container {{ padding-left: 1rem; padding-right: 1rem; }}
   .cs-status-strip {{ grid-template-columns: repeat(2, minmax(0,1fr)); }}
+  div[data-testid="stHorizontalBlock"] {{ flex-wrap: wrap; }}
+  div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {{
+    flex: 1 1 calc(50% - .5rem) !important;
+    min-width: min(100%, 210px) !important;
+  }}
+}}
+@media (max-width: 600px) {{
+  div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {{
+    flex: 1 1 100% !important;
+    min-width: 100% !important;
+  }}
 }}
 @media (prefers-reduced-motion: reduce) {{
   *, *::before, *::after {{

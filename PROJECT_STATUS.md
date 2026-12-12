@@ -23,7 +23,7 @@
 - **Verified:** Retrained the HGB pipeline; HGB remains selected with test AP 0.6009, ROC AUC 0.9592, precision 0.5278, recall 0.5544, and F1 0.5408.
 - **Verified:** Added measured Brier/ECE/reliability diagnostics and named univariate/bivariate/multivariate EDA summaries without enabling calibration.
 - **Verified:** Added a reusable dark-first CivicSense shell, shared page/status components, themed Plotly charts, and PyDeck geospatial rendering.
-- **Implemented:** Replaced radio navigation with grouped, numbered, keyboard-operable buttons and a clear active state; added restrained gradients, focus/hover treatments, page transitions, reduced-motion handling, and gradient primary actions.
+- **Implemented:** Replaced radio navigation with grouped, numbered native buttons and a clear active state; added restrained gradients, focus/hover treatments, page transitions, reduced-motion handling, gradient primary actions, and narrow-viewport KPI wrapping.
 - **Implemented:** Added a selectable, animated 3D closure-time terrain alongside the rounded point map. It aggregates only resolved source records into supported, rounded area/year cells. In the current local sample, 1,851 supported cells represent 42,707 resolved records across 2020–2024 and all five boroughs.
 - **Verified:** The latest full release builder passes 20 tests, Ruff, all 12 AppTest routes, grouped-navigation click, 3D terrain route, point-map toggle, Reports Center filter/download controls, grounded assistant interaction, PDF checks, and ZIP integrity/exclusion checks. No model, target, or prediction contract changed.
 - **Verified:** Master transformation commit `300e48208c7659e1bb5aa8f5756cfd29bc8eb9f3` was pushed to `origin/main`.
@@ -42,7 +42,7 @@
 
 ## Remaining work and blockers
 
-- **Remaining:** Browser-level desktop/mobile, keyboard/screen-reader, accessibility, and browser-specific WebGL/PyDeck verification. The local automated checks do not replace these manual reviews.
+- **Verified:** Live browser preview at 819px confirmed the grouped navigation, responsive two-column KPI layout, and 3D terrain framing. This limited preview is documented; standard desktop/mobile, keyboard/screen-reader, formal accessibility, and cross-browser WebGL/PyDeck checks remain.
 - **Deferred:** Hosted deployment, external generative AI/RAG, production monitoring, and official SLA integration.
 - **Blocked:** None.
 - **Known limitations:** See `KNOWN_ISSUES.md`; no hosted deployment, paid LLM, or official resolution SLA is claimed.
@@ -52,7 +52,7 @@
 
 - **Tests:** 20 tests passed; Ruff passed; all 12 AppTest routes passed. The grouped navigation click, 3D terrain route, alternate point-map mode, Reports Center filtering/download controls, and grounded assistant interaction passed.
 - **Delivery:** Unified public guide PDF regenerated (11 pages); local delivery ZIP contains 54 files and passed integrity/exclusion validation.
-- **Git:** Current verified baseline is `76ae5140518c23b9dcd454baf9b4a862d52e4055` on `origin/main`; UI changes are local and not yet committed. Private report materials and local ZIP remain excluded from Git.
-- **Last successful checkpoint:** `76ae5140518c23b9dcd454baf9b4a862d52e4055` on `origin/main`.
+- **Git:** The main UI release `6ebb4b5d8db6300d061fea36015a84dd2763dea4` is pushed to `origin/main`; final responsive/3D framing refinements are verified locally and pending their small follow-up commit. Private report materials and local ZIP remain excluded from Git.
+- **Last successful checkpoint:** `6ebb4b5d8db6300d061fea36015a84dd2763dea4` on `origin/main`.
 - **Current risk:** Medium for any real-world operational use because the sample is non-random, scores are uncalibrated, and the 30-day target is not an official SLA.
-- **Next exact actions:** Finish full release-builder checks, regenerate the public guide PDF and local ZIP, verify archive exclusions, then commit and push to the configured `origin/main`.
+- **Next exact actions:** Commit and push the verified responsive/3D framing refinements, update the handoff checkpoint, regenerate the local ZIP from final status, then publish the final management checkpoint.

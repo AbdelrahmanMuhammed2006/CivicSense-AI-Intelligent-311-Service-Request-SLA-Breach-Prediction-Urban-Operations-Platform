@@ -792,11 +792,15 @@ elif page == "Urban intelligence map":
                             "xaxis_title": "Longitude · rounded",
                             "yaxis_title": "Latitude · rounded",
                             "zaxis_title": "Median days to closure",
+                            "aspectmode": "manual",
+                            "aspectratio": {"x": 1, "y": 1, "z": 0.55},
                             "bgcolor": "rgba(0,0,0,0)",
                             "xaxis": {"gridcolor": "rgba(160,185,220,0.12)"},
                             "yaxis": {"gridcolor": "rgba(160,185,220,0.12)"},
                             "zaxis": {"gridcolor": "rgba(160,185,220,0.12)"},
                         },
+                        height=620,
+                        margin={"l": 8, "r": 8, "t": 58, "b": 8},
                         transition={"duration": 450},
                     )
                     terrain_chart.update_traces(marker={"opacity": 0.88})

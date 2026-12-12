@@ -6,6 +6,7 @@
 - Added a borough-filtered Plotly 3D closure-time terrain with rounded area/year aggregation, minimum sample support, hover details, and an interactive creation-year animation; kept the privacy-rounded PyDeck point map available.
 - Added focused 3D aggregation tests and extended the release AppTest to click navigation and switch map visualization modes.
 - Updated the unified guide, academic gap analysis, implementation audit, design system, component inventory, and delivery-management records to distinguish implemented bonus work from remaining browser accessibility/responsive verification.
+- Used a live browser preview to correct narrow-viewport KPI wrapping and 3D terrain aspect ratio; recorded the limited 819px visual check and remaining accessibility/mobile QA.
 - Inspected the two supplied academic PDFs and captured the Idea 03 and rubric requirements.
 - Confirmed the specified GitHub repository was empty and cloned it locally.
 - Inspected the official NYC 311 dataset metadata and verified live API access.
