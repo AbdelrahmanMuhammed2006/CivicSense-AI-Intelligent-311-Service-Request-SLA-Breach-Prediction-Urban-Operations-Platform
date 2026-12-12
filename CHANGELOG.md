@@ -15,3 +15,6 @@
 - Added the filtered Reports Center with aggregate-only PDF/CSV exports and focused unit tests.
 - Verified the complete delivery build: 14 tests, Ruff, all 12 AppTest routes, an interactive date-filter check, generated PDF checks, and a 61-file ZIP integrity/exclusion check.
 - Committed the Reports Center as `8222467` and pushed it to `origin/main`; finalized project status and handoff records.
+- Refreshed the Streamlit visual system and dashboard portfolio signals; expanded the local assistant with natural-language entity filtering, supported aggregate analysis, evidence tables, and session-local chat without an external model.
+- Replaced the separate public user, methodology, architecture, data dictionary, source, compliance, and submission manuals with one maintained complete guide; the delivery builder creates one linked PDF and includes both formats in the private ZIP.
+- Final verification passed: 18 tests, Ruff, all 12 routes, an assistant benchmark query, Reports Center filter/download checks, an 11-page searchable guide PDF, and a 51-file integrity-checked ZIP.

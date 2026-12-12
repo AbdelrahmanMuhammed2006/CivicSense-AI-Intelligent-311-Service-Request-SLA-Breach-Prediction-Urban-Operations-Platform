@@ -31,6 +31,7 @@ from reportlab.platypus import (
     Image,
     PageBreak,
     Paragraph,
+    Preformatted,
     SimpleDocTemplate,
     Spacer,
     Table,
@@ -42,7 +43,9 @@ from civicsense.data import build_training_data
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports" / "generated"
 FIGURES = REPORTS / "pdf_figures"
-SUBMISSION = ROOT / "docs" / "submission"
+SUBMISSION = ROOT / "docs"
+GUIDE_MARKDOWN = SUBMISSION / "CivicSense_AI_Complete_Guide.md"
+GUIDE_PDF = SUBMISSION / "CivicSense_AI_Complete_Guide.pdf"
 PRIVATE = ROOT / "private_submission"
 RAW_PATH = ROOT / "data" / "raw" / "nyc_311_sample.csv"
 METADATA_PATH = ROOT / "data" / "raw" / "nyc_311_sample.metadata.json"
@@ -198,6 +201,204 @@ def build_pdf(path: Path, story: list) -> None:
         author="CivicSense AI Project",
     )
     document.build(story, onFirstPage=add_footer, onLaterPages=add_footer)
+
+
+def _guide_inline(text: str) -> str:
+    value = escape(text)
+    value = re.sub(
+        r"\[([^\]]+)\]\((https?://[^)]+)\)",
+        r'<link href="\2" color="#0C6070">\1</link>',
+        value,
+    )
+    value = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", value)
+    value = re.sub(r"`([^`]+)`", r'<font name="Courier" size="8">\1</font>', value)
+    return value
+
+
+def _guide_table(lines: list[str]) -> Table:
+    rows = []
+    header_style = ParagraphStyle(
+        "GuideTableHeader",
+        parent=STYLE["BodyCompact"],
+        fontName="Helvetica-Bold",
+        textColor=colors.white,
+    )
+    for row_index, line in enumerate(lines):
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
+            continue
+        style = header_style if row_index == 0 else STYLE["BodyCompact"]
+        rows.append([Paragraph(_guide_inline(cell), style) for cell in cells])
+    columns = max(len(row) for row in rows)
+    widths = [6.9 * inch / columns] * columns
+    table = Table(rows, colWidths=widths, repeatRows=1, hAlign="LEFT")
+    table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#15324B")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#D7E1E9")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F2F6F8")]),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ]
+        )
+    )
+    return table
+
+
+def build_complete_guide_pdf(markdown_path: Path, pdf_path: Path) -> None:
+    if not markdown_path.exists():
+        raise FileNotFoundError(f"Complete project guide is missing: {markdown_path}")
+    lines = markdown_path.read_text(encoding="utf-8").splitlines()
+    required_sections = (
+        "What this project does",
+        "Application tour",
+        "Short demonstration runbook",
+        "AI and machine-learning components",
+        "Local analytics assistant",
+        "Academic requirement coverage",
+        "Data source, acquisition, and downloaded resources",
+        "Programs, libraries, and platforms",
+        "Installation and first run (Windows PowerShell)",
+        "macOS and Linux first run",
+        "Common workflows",
+        "Project structure",
+        "Model methodology and interpretation",
+        "Privacy, security, and responsible use",
+        "Verification and release contents",
+        "Troubleshooting",
+        "Reference links",
+    )
+    guide_source = "\n".join(lines)
+    missing_sections = [
+        heading for heading in required_sections if heading not in guide_source
+    ]
+    if missing_sections:
+        raise ValueError(f"Complete project guide is missing sections: {missing_sections}")
+    story = [
+        Spacer(1, 1.0 * inch),
+        Paragraph("CivicSense AI", STYLE["CoverTitle"]),
+        Paragraph(
+            "Complete Project, Setup, Operations, and Technical Guide",
+            STYLE["CoverSubtitle"],
+        ),
+        Paragraph(
+            "Idea 03 | NYC 311 service-request resolution-risk research prototype",
+            STYLE["BodyCompact"],
+        ),
+        Spacer(1, 0.35 * inch),
+        Paragraph(
+            "A single consolidated guide to the project, data, AI, application, "
+            "installation, operation, sources, verification, and responsible use.",
+            STYLE["BodyText"],
+        ),
+        PageBreak(),
+    ]
+    index = 0
+    in_code = False
+    code_lines: list[str] = []
+    paragraph_lines: list[str] = []
+
+    def flush_paragraph() -> None:
+        if paragraph_lines:
+            story.append(
+                Paragraph(
+                    _guide_inline(" ".join(paragraph_lines)),
+                    STYLE["BodyText"],
+                )
+            )
+            paragraph_lines.clear()
+
+    while index < len(lines):
+        current = lines[index].rstrip()
+        index += 1
+        if current.startswith("```"):
+            flush_paragraph()
+            if in_code:
+                story.append(
+                    Preformatted(
+                        "\n".join(code_lines),
+                        ParagraphStyle(
+                            "GuideCode",
+                            parent=STYLE["Code"],
+                            fontSize=7.5,
+                            leading=10,
+                            backColor=colors.HexColor("#F1F5F8"),
+                            borderColor=colors.HexColor("#D7E1E9"),
+                            borderWidth=0.4,
+                            borderPadding=7,
+                            spaceBefore=4,
+                            spaceAfter=8,
+                        ),
+                    )
+                )
+                code_lines.clear()
+                in_code = False
+            else:
+                in_code = True
+            continue
+        if in_code:
+            code_lines.append(current)
+            continue
+        if current.startswith("|"):
+            flush_paragraph()
+            table_lines = [current]
+            while index < len(lines) and lines[index].strip().startswith("|"):
+                table_lines.append(lines[index].rstrip())
+                index += 1
+            story.append(_guide_table(table_lines))
+            story.append(Spacer(1, 7))
+            continue
+        if not current.strip() or current.strip() == "---":
+            flush_paragraph()
+            continue
+        if current.startswith("# "):
+            flush_paragraph()
+            continue
+        if current.startswith("## "):
+            flush_paragraph()
+            story.append(Paragraph(_guide_inline(current[3:]), STYLE["SectionHeading"]))
+            continue
+        if current.startswith("### "):
+            flush_paragraph()
+            story.append(Paragraph(_guide_inline(current[4:]), STYLE["SubHeading"]))
+            continue
+        if current.startswith("> "):
+            flush_paragraph()
+            story.append(
+                Paragraph(
+                    _guide_inline(current[2:]),
+                    STYLE["BodyCompact"],
+                )
+            )
+            continue
+        if re.match(r"^\d+\.\s", current):
+            flush_paragraph()
+            story.append(
+                Paragraph(
+                    _guide_inline(current),
+                    STYLE["BodyText"],
+                )
+            )
+            continue
+        if current.startswith("- "):
+            flush_paragraph()
+            story.append(
+                Paragraph(
+                    "- " + _guide_inline(current[2:]),
+                    STYLE["BodyText"],
+                )
+            )
+            continue
+        paragraph_lines.append(current.strip())
+    flush_paragraph()
+    if in_code:
+        raise ValueError(f"Unclosed fenced code block in {markdown_path}.")
+    build_pdf(pdf_path, story)
 
 
 def add_cover(story: list, title: str, subtitle: str, private_copy: bool = False) -> None:
@@ -404,6 +605,21 @@ def run_quality_checks() -> dict:
     if len(app_test.get("download_button")) != 2:
         raise RuntimeError("Reports Center must expose both PDF and aggregate CSV downloads.")
 
+    if "Grounded analytics assistant" not in page_names:
+        raise RuntimeError("The grounded analytics assistant page is missing.")
+    app_test.sidebar.radio[0].set_value("Grounded analytics assistant")
+    app_test.run()
+    app_test.text_input[0].set_value("Which borough has the highest 30-day benchmark rate?")
+    app_test.form_submit_button[0].click()
+    app_test.run()
+    if app_test.exception:
+        raise RuntimeError(
+            f"Grounded analytics assistant interaction failed: {app_test.exception[0].message}"
+        )
+    assistant_history = app_test.session_state.get("assistant_history", [])
+    if not assistant_history or "not an official NYC SLA rate" not in assistant_history[-1]["answer"]:
+        raise RuntimeError("Grounded analytics assistant did not return the expected data-grounded answer.")
+
     suites = ET.parse(TEST_XML).getroot().findall(".//testsuite")
     counts = {
         name: sum(int(suite.attrib.get(name, "0")) for suite in suites)
@@ -418,6 +634,7 @@ def run_quality_checks() -> dict:
             "date_filter": "passed",
             "download_controls": "PDF and aggregate CSV available",
         },
+        "assistant_interaction": "grounded benchmark comparison passed",
     }
     QUALITY_REPORT.write_text(json.dumps(quality, indent=2), encoding="utf-8")
     return quality
@@ -693,9 +910,8 @@ def add_code_explanation(story: list, quality: dict) -> None:
     )
     story.append(
         safe_paragraph(
-            "For additional implementation details and explicit feature definitions, see "
-            "docs/METHODOLOGY.md, docs/DATA_DICTIONARY.md, docs/ARCHITECTURE.md, and the code "
-            "module docstrings."
+            "For the unified project, method, data dictionary, source, architecture, and "
+            "responsible-use guide, see docs/CivicSense_AI_Complete_Guide.md."
         )
     )
 
@@ -972,6 +1188,19 @@ def create_delivery_zip() -> dict:
             raise RuntimeError("Delivery archive unexpectedly contains raw data or the virtual environment.")
         if not any(name.endswith("CivicSense_AI_Private_Project_Report.pdf") for name in names):
             raise RuntimeError("Private academic report is missing from the delivery archive.")
+        if not any(
+            name.endswith("docs/CivicSense_AI_Complete_Guide.md") for name in names
+        ) or not any(name.endswith("docs/CivicSense_AI_Complete_Guide.pdf") for name in names):
+            raise RuntimeError("The unified project guide is missing from the delivery archive.")
+        docs_entries = sorted(name for name in names if name.startswith("docs/"))
+        expected_docs = [
+            "docs/CivicSense_AI_Complete_Guide.md",
+            "docs/CivicSense_AI_Complete_Guide.pdf",
+        ]
+        if docs_entries != expected_docs:
+            raise RuntimeError(
+                f"The delivery archive must contain only the unified public guide: {docs_entries}"
+            )
     return {
         "path": str(ZIP_PATH),
         "size_bytes": ZIP_PATH.stat().st_size,
@@ -999,6 +1228,10 @@ def verify_pdf_outputs() -> dict[str, int]:
         )
     public_paths = sorted(SUBMISSION.glob("*.pdf"))
     private_path = PRIVATE / "CivicSense_AI_Private_Project_Report.pdf"
+    if [path.name for path in public_paths] != [GUIDE_PDF.name]:
+        raise RuntimeError("The documentation directory must contain only the unified public guide PDF.")
+    if not GUIDE_MARKDOWN.exists():
+        raise FileNotFoundError(f"Unified project guide source is missing: {GUIDE_MARKDOWN}")
     if not public_paths or not private_path.exists():
         raise FileNotFoundError("Expected public PDFs and the private report before validation.")
     page_counts: dict[str, int] = {}
@@ -1054,45 +1287,7 @@ def main() -> None:
     figures = create_figures(labeled, metrics, shap)
 
     SUBMISSION.mkdir(parents=True, exist_ok=True)
-    public_report_path = SUBMISSION / "CivicSense_AI_Project_Report.pdf"
-    public_story: list = []
-    add_public_report(
-        public_story, metadata, model_metadata, quality, eda, metrics, shap, figures
-    )
-    build_pdf(public_report_path, public_story)
-
-    public_docs = [
-        (
-            SUBMISSION / "CivicSense_AI_Code_Explanation.pdf",
-            lambda story: add_code_explanation(story, quality_checks),
-        ),
-        (
-            SUBMISSION / "CivicSense_AI_Setup_and_User_Guide.pdf",
-            lambda story: add_setup_guide(story, quality_checks["streamlit_pages"]["names"]),
-        ),
-        (
-            SUBMISSION / "CivicSense_AI_Testing_Report.pdf",
-            lambda story: add_testing_report(story, quality_checks, metrics),
-        ),
-        (
-            SUBMISSION / "CivicSense_AI_Academic_Compliance.pdf",
-            lambda story: add_compliance_report(
-                story, model_metadata, quality_checks, eda, metrics, shap
-            ),
-        ),
-        (
-            SUBMISSION / "CivicSense_AI_Technology_and_Methods.pdf",
-            add_technology_report,
-        ),
-        (
-            SUBMISSION / "CivicSense_AI_Demo_Guide.pdf",
-            lambda story: add_demo_guide(story, metrics),
-        ),
-    ]
-    for path, populate in public_docs:
-        story: list = []
-        populate(story)
-        build_pdf(path, story)
+    build_complete_guide_pdf(GUIDE_MARKDOWN, GUIDE_PDF)
 
     private_story: list = []
     add_cover(
@@ -1119,7 +1314,8 @@ def main() -> None:
     archive_report = create_delivery_zip()
     delivery = {
         "quality_checks": quality_checks,
-        "public_pdfs": [path.name for path in SUBMISSION.glob("*.pdf")],
+        "public_pdfs": [GUIDE_PDF.name],
+        "complete_guide_markdown": str(GUIDE_MARKDOWN.relative_to(ROOT)),
         "pdf_page_counts": page_counts,
         "private_report": str(private_path.relative_to(ROOT)),
         "zip": archive_report,

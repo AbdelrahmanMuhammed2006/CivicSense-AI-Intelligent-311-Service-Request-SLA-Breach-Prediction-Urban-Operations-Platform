@@ -48,3 +48,17 @@
 - **Alternatives considered:** Reuse the complaint explorer's case-level export; rejected because it expands disclosure without adding value to the requested report summary.
 - **Consequences:** Reports can be audited against their date/borough/category filters, but users needing individual case details must use the separate source-data views in the local-only application.
 - **Date:** 2026-12-12.
+
+## D-008 — Keep the enhanced analytics assistant local and evidence-bound
+- **Decision:** Route supported natural-language questions to explicit local calculations and expose group evidence; use the trained model only for requested open-case rankings.
+- **Reason:** The interface should feel useful and conversational without introducing unsupported answers, external data transfer, paid-service dependencies, or uncalibrated probability claims.
+- **Alternatives considered:** Hosted generative model, RAG, and autonomous tool use; deferred because no provider authorization, privacy design, or retrieval corpus is configured.
+- **Consequences:** The assistant answers a bounded set of questions and tells users when an input is unsupported. It is not a general-purpose LLM.
+- **Date:** 2026-12-12.
+
+## D-009 — Consolidate public-facing manuals into one maintained guide
+- **Decision:** Maintain one complete Markdown project guide and generate one PDF from it; remove the separate public manuals and submission PDFs.
+- **Reason:** The project needed one authoritative setup, operations, architecture, data, AI, and responsible-use reference rather than overlapping documents.
+- **Alternatives considered:** Keep multiple PDFs and wiki-style docs; rejected to reduce duplication and conflicting run instructions.
+- **Consequences:** `docs/CivicSense_AI_Complete_Guide.md` is the source of truth for user-facing documentation; the release builder generates its matching PDF. Project-control files at the repository root remain for active task/status tracking, and private academic team material remains in the local-only submission archive.
+- **Date:** 2026-12-12.

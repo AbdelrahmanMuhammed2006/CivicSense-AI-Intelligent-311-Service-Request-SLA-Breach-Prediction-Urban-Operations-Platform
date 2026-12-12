@@ -14,4 +14,5 @@
 
 - The application and deterministic analytics assistant are local-only. There is no hosted deployment, authentication, database, paid LLM, RAG, or multi-agent workflow.
 - Risk scores are not calibrated probabilities; the 30-day target is a research benchmark, not an official resolution SLA.
-- AppTest verifies startup/navigation across all 12 pages and exercises the Reports Center date filter and download-control presence. It does not replace real browser download testing, accessibility, load, or security testing.
+- The analytics assistant supports a bounded set of local natural-language question patterns; it is not a general-purpose generative LLM. AppTest checks the benchmark comparison workflow but does not replace evaluation with real users.
+- AppTest verifies startup/navigation across all 12 pages and exercises the Reports Center date filter/download-control presence and assistant answer interaction. It does not replace real browser download testing, accessibility, load, or security testing.

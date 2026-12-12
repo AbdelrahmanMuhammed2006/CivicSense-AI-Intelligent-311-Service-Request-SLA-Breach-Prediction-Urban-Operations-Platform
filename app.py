@@ -10,6 +10,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from civicsense.assistant import answer_question
 from civicsense.batch import MAX_BATCH_BYTES, prediction_export, validate_batch
 from civicsense.config import MODEL_DIR, REPORT_DIR, TARGET_THRESHOLD_DAYS
 from civicsense.data import build_training_data, clean_records, data_quality_summary
@@ -29,6 +30,44 @@ st.set_page_config(
     page_icon="🏙️",
     layout="wide",
     initial_sidebar_state="expanded",
+)
+
+st.markdown(
+    """
+    <style>
+    .stApp { background: #f3f6fa; }
+    .block-container { padding-top: 1.5rem; padding-bottom: 2.5rem; }
+    section[data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #10293f 0%, #173c55 100%);
+    }
+    section[data-testid="stSidebar"] * { color: #eef5fb; }
+    section[data-testid="stSidebar"] button { border-color: #527188; }
+    h1, h2, h3 { color: #15324b; letter-spacing: -0.02em; }
+    div[data-testid="stMetric"] {
+        background: #ffffff; border: 1px solid #dfe7ef; border-radius: 12px;
+        padding: 1rem 1.1rem; box-shadow: 0 4px 14px rgba(21, 50, 75, 0.045);
+    }
+    div[data-testid="stMetricLabel"] { color: #53687a; }
+    div[data-testid="stMetricValue"] { color: #0c6070; }
+    .civicsense-brand {
+        display: flex; align-items: center; gap: 0.85rem; margin: 0 0 1.2rem;
+        padding: 0.95rem 1.15rem; background: linear-gradient(105deg, #10293f, #176b73);
+        border-radius: 14px; color: #f4fbff; box-shadow: 0 8px 24px rgba(16, 41, 63, 0.13);
+    }
+    .civicsense-mark {
+        display: grid; place-items: center; width: 2.6rem; height: 2.6rem;
+        border-radius: 10px; background: #d3f0e9; color: #12485a; font-weight: 800;
+        letter-spacing: -0.08em;
+    }
+    .civicsense-brand-title { font-size: 1.03rem; font-weight: 750; }
+    .civicsense-brand-subtitle { color: #d4e5ee; font-size: 0.82rem; margin-top: 0.1rem; }
+    div[data-testid="stForm"] {
+        background: #ffffff; border: 1px solid #dfe7ef; border-radius: 14px;
+        padding: 1rem; box-shadow: 0 4px 14px rgba(21, 50, 75, 0.045);
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
 
@@ -91,6 +130,18 @@ if model is None:
 else:
     st.sidebar.success("Saved model loaded")
 
+st.markdown(
+    """
+    <div class="civicsense-brand">
+      <div class="civicsense-mark">CS</div>
+      <div>
+        <div class="civicsense-brand-title">CivicSense AI</div>
+        <div class="civicsense-brand-subtitle">311 intelligence · transparent, human-reviewed decision support</div>
+      </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 st.title(page)
 st.caption(
     f"Research benchmark: closure after more than {TARGET_THRESHOLD_DAYS} calendar days. "
@@ -139,6 +190,42 @@ if page == "Executive dashboard":
     kpis[3].metric(
         "Over 30-day benchmark",
         f"{breach_rate:.1%}" if pd.notna(breach_rate) else "Unavailable",
+    )
+
+    st.subheader("Portfolio signals")
+    signal_columns = st.columns(3)
+    label_coverage = len(resolved) / len(records) if len(records) else 0
+    signal_columns[0].metric("Resolved-label coverage", f"{label_coverage:.1%}")
+    signal_columns[1].metric(
+        "Open outcomes to monitor",
+        f"{len(open_cases):,}",
+        help="These requests are right-censored and are not labeled as successful or failed.",
+    )
+    supported_types = (
+        resolved.groupby("complaint_type", dropna=False)
+        .agg(
+            resolved_cases=("sla_breach", "size"),
+            benchmark_rate=("sla_breach", "mean"),
+        )
+        .query("resolved_cases >= 100")
+        .sort_values(["benchmark_rate", "resolved_cases"], ascending=False)
+    )
+    if supported_types.empty:
+        signal_columns[2].metric("Highest supported category rate", "Not available")
+        st.caption("Category comparison requires at least 100 resolved sample cases per category.")
+    else:
+        leading_type = supported_types.iloc[0]
+        signal_columns[2].metric(
+            "Highest supported category rate",
+            f"{leading_type['benchmark_rate']:.1%}",
+            help="Descriptive sample association; not a causal finding or official SLA.",
+        )
+        signal_columns[2].caption(
+            f"{supported_types.index[0]} · {int(leading_type['resolved_cases']):,} resolved cases"
+        )
+    st.caption(
+        "Signals summarize this capped sample. Use them to guide human review, not to automate "
+        "case outcomes or infer causes."
     )
 
     left, right = st.columns(2)
@@ -626,74 +713,52 @@ elif page == "Data quality":
 
 elif page == "Grounded analytics assistant":
     st.write(
-        "This local assistant uses a small set of explicit, data-grounded calculations; it does "
-        "not call a hosted LLM or invent answers."
+        "Ask questions in plain language. CivicSense interprets a bounded set of analytics "
+        "intents and calculates each answer directly from the loaded NYC 311 sample."
     )
-    question = st.text_input(
-        "Ask about the loaded sample",
-        placeholder="For example: What share of resolved sampled requests exceeded 30 days?",
+    st.caption(
+        "Private/local by design: no prompt is sent to a hosted LLM. Answers show aggregate "
+        "evidence where available; predictions are uncalibrated and all outcomes require human review."
     )
-    if st.button("Answer from local data") and question.strip():
-        text = question.casefold()
-        resolved = _outcome_rows(records)
-        if "breach" in text or "30 day" in text or "30-day" in text:
-            if resolved.empty:
-                st.info("There are no resolved records with valid dates in the loaded sample.")
-            else:
-                rate = resolved["sla_breach"].mean()
-                st.write(
-                    f"{rate:.1%} of the {len(resolved):,} valid resolved records in this "
-                    "local sample exceeded the 30-calendar-day research benchmark. "
-                    "This is not an official NYC SLA rate."
-                )
-        elif "median" in text or "resolution time" in text:
-            durations = resolved["duration_days"].dropna()
-            if durations.empty:
-                st.info("There are no valid resolution durations in the loaded sample.")
-            else:
-                st.write(
-                    f"The median elapsed resolution time among {len(durations):,} "
-                    f"valid resolved sampled records is {durations.median():.2f} calendar days."
-                )
-        elif "borough" in text or "most common" in text or "volume" in text:
-            counts = records["borough"].value_counts()
-            if counts.empty:
-                st.info("No borough values are available in the loaded sample.")
-            else:
-                borough = str(counts.index[0])
-                st.write(
-                    f"{borough} has the most records in this sample "
-                    f"({int(counts.iloc[0]):,} of {len(records):,}). "
-                    "The sample is bounded and not citywide-representative."
-                )
-        elif "open" in text or "unknown outcome" in text:
-            open_count = int(records["closed_date"].isna().sum())
-            st.write(
-                f"{open_count:,} of {len(records):,} sampled requests currently have no "
-                "closure timestamp. Their final outcomes are unknown, not negative labels."
-            )
-        elif "risk" in text and _require_model():
-            open_cases = records.loc[
-                records["closed_date"].isna() & records["created_date"].notna()
-            ]
-            if open_cases.empty:
-                st.info("No open cases are available in this local sample.")
-            else:
-                scored = predict_requests(model, open_cases).sort_values(
-                    "risk_score", ascending=False
-                )
-                st.dataframe(
-                    scored.head(10)[
-                        ["unique_key", "complaint_type", "borough", "risk_score", "risk_category"]
-                    ],
-                    hide_index=True,
-                    width="stretch",
-                )
-        else:
-            st.info(
-                "Supported questions: 30-day benchmark share, median resolution time, "
-                "borough/request volume, open requests, or open-case risk ranking."
-            )
+    starters = [
+        "Which borough has the highest 30-day benchmark rate?",
+        "What is the median resolution time?",
+        "Which complaint category has the most requests?",
+        "How many requests are still open?",
+        "Show the highest-risk open requests",
+    ]
+    with st.form("assistant_question_form"):
+        starter = st.selectbox("Try a question", starters)
+        question = st.text_input(
+            "Ask CivicSense",
+            placeholder="Ask about resolution time, a borough, complaint volume, or open-case risk",
+        )
+        submitted = st.form_submit_button("Analyze local sample", type="primary")
+    if "assistant_history" not in st.session_state:
+        st.session_state["assistant_history"] = []
+    if submitted:
+        prompt = question.strip() or starter
+        reply = answer_question(prompt, records, model=model)
+        st.session_state["assistant_history"].append(
+            {
+                "question": prompt,
+                "answer": reply.text,
+                "evidence": reply.evidence,
+                "evidence_label": reply.evidence_label,
+            }
+        )
+        st.session_state["assistant_history"] = st.session_state["assistant_history"][-8:]
+    for turn in reversed(st.session_state["assistant_history"]):
+        with st.chat_message("user"):
+            st.markdown(turn["question"])
+        with st.chat_message("assistant"):
+            st.markdown(turn["answer"])
+            if turn["evidence"] is not None:
+                st.caption(turn["evidence_label"])
+                st.dataframe(turn["evidence"], hide_index=True, width="stretch")
+    if st.session_state["assistant_history"] and st.button("Clear conversation"):
+        st.session_state["assistant_history"] = []
+        st.rerun()
 
 st.divider()
 st.caption(

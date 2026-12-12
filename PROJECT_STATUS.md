@@ -3,8 +3,8 @@
 **Objective:** Deliver CivicSense AI, a reproducible NYC 311 service-request resolution-risk research prototype aligned with Idea 03.
 
 **Current phase:** Delivery
-**Current milestone:** Reports Center release published
-**Current task:** None; required local-project deliverables are complete.
+**Current milestone:** Product experience and unified guide release
+**Current task:** Publish the verified local AI assistant/UI enhancement and consolidated project guide.
 
 ## Progress
 
@@ -15,9 +15,11 @@
 - **Verified:** Completed measured EDA with three findings; trained a baseline and four classifier variants; selected HistGradientBoosting using validation average precision.
 - **Verified:** Kept identical creation timestamps together in chronological train/validation/test partitions and time-series CV folds.
 - **Verified:** Saved and reloaded the full preprocessing/model pipeline; generated actual global/local SHAP evidence.
-- **Verified:** The local Streamlit app includes 12 pages, batch scoring/export, privacy-limited views, a deterministic local analytics assistant, and the Reports Center.
-- **Verified:** `scripts/build_delivery.py` passed all 14 tests, Ruff, AppTest startup/navigation across all 12 pages, and an interactive date-filter check that changed the matching request count while retaining both download controls.
-- **Verified:** Seven public PDFs, a seven-page private report copy, and a 61-file local delivery ZIP were generated; raw data and private files are absent from Git's public worktree.
+- **Verified:** The local Streamlit app includes 12 pages, batch scoring/export, privacy-limited views, the enhanced local analytics assistant, and the Reports Center.
+- **Verified:** `scripts/build_delivery.py` passed all 18 tests, Ruff, AppTest startup/navigation across all 12 pages, an interactive date-filter check, both report download controls, and a grounded assistant query.
+- **Verified:** Enhanced the dashboard with support-qualified portfolio signals, refreshed the application styling, and expanded the local assistant with natural-language borough/category filters, volume/rate comparisons, open-case ranking, aggregate evidence, and session-local chat. No external LLM or API is used.
+- **Verified:** Consolidated user-facing project materials into `docs/CivicSense_AI_Complete_Guide.md`; the release builder generates one matching public PDF and removes the superseded individual manuals.
+- **Verified:** One 11-page public complete guide PDF, its Markdown source, a seven-page private report copy, and a 51-file local delivery ZIP were generated; raw data and private files are absent from Git's public worktree.
 - **Verified:** Temporary local Streamlit server returned HTTP 200 `ok` and was stopped.
 - **Verified:** Public-safe source, model, PDFs, and the Reports Center update are committed and pushed to the configured repository.
 - **Verified:** Student IDs, raw data, private report, and local ZIP remain outside the public Git tree.
@@ -33,15 +35,15 @@
 
 ## Remaining work and blockers
 
-- **Remaining:** None for the local academic deliverable. Hosted deployment and advanced LLM/RAG features remain explicitly deferred.
+- **Remaining:** Inspect the final packaging/reference diff, then commit and push the verified enhancement.
 - **Blocked:** None.
 - **Known limitations:** See `KNOWN_ISSUES.md`; no hosted deployment, paid LLM, or official resolution SLA is claimed.
 - **User action required:** None.
 
 ## Release state
 
-- **Tests:** 14 tests passed; Ruff passed; all 12 AppTest routes passed, including a date-filter interaction and checks for both report download controls.
-- **Git:** Reports Center and public deliverables are committed and pushed on `main`; private report materials and local ZIP are excluded from Git.
-- **Last successful checkpoint:** Current verified release is on `origin/main`; run `git log -1` for its exact commit.
+- **Tests:** 18 tests passed; Ruff passed; all 12 AppTest routes passed. Reports Center filter/download controls and a grounded assistant benchmark comparison passed end-to-end.
+- **Git:** Previous release is committed and pushed on `main`; current UI/assistant/documentation enhancement is not yet committed. Private report materials and local ZIP remain excluded from Git.
+- **Last successful checkpoint:** Previous verified release commit `e7b1ecb24343f44505962f91727b2e0b268e7544` on `origin/main`.
 - **Current risk:** Medium for any real-world operational use because the sample is non-random, scores are uncalibrated, and the 30-day target is not an official SLA.
-- **Next exact actions:** None required. Hosting is deferred unless separately authorized.
+- **Next exact actions:** Complete reference cleanup, rerun the final builder, confirm `docs/` and ZIP contain only the unified public guide, then commit and push.
