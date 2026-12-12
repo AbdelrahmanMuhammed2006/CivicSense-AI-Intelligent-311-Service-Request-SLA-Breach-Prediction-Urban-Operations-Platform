@@ -3,39 +3,54 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from html import escape
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
 NAVIGATION_GROUPS = (
     (
-        "COMMAND",
-        ("Executive dashboard", "Complaint explorer", "Risk prioritization queue", "Case investigation"),
+        "OPERATIONS",
+        ("Mission Pulse", "Live Triage Queue", "Ticket Deep Dive"),
     ),
     (
-        "PREDICT & EVALUATE",
-        ("Prediction studio", "Batch prediction center", "Model evaluation", "Explainability lab"),
+        "MODEL INTELLIGENCE",
+        ("Global XAI", "Geo & Temporal Intelligence", "Equity Audit", "Threshold & Calibration Lab"),
     ),
     (
-        "EXPLORE & REPORT",
-        ("Reports center", "Urban intelligence map", "Data quality", "Grounded analytics assistant"),
+        "GOVERNANCE & LEARNING",
+        ("Drift Monitor", "Reports & Data Dictionary", "Supervisor Copilot & Viva"),
     ),
 )
 
+WORKSPACE_ROUTES = {
+    "Mission Pulse": ("Executive dashboard", "Complaint explorer"),
+    "Live Triage Queue": ("Risk prioritization queue", "Batch prediction center"),
+    "Ticket Deep Dive": ("Case investigation", "Prediction studio"),
+    "Global XAI": ("Explainability lab",),
+    "Geo & Temporal Intelligence": ("Urban intelligence map",),
+    "Equity Audit": ("Equity audit",),
+    "Threshold & Calibration Lab": ("Model evaluation",),
+    "Drift Monitor": ("Drift monitor", "Data quality"),
+    "Reports & Data Dictionary": ("Reports center", "Data dictionary"),
+    "Supervisor Copilot & Viva": ("Grounded analytics assistant", "Viva defense"),
+}
+
 COLORS = {
-    "background": "#080D18",
-    "elevated": "#0D1525",
-    "surface": "#121D30",
-    "surface_strong": "#17243A",
-    "cyan": "#35D5E8",
-    "blue": "#648BFF",
-    "teal": "#31C7A5",
+    "background": "#040711",
+    "elevated": "#07101F",
+    "surface": "#0B1324",
+    "surface_strong": "#111D31",
+    "cyan": "#00F5D4",
+    "blue": "#4DA3FF",
+    "teal": "#00E676",
     "violet": "#A78BFA",
-    "amber": "#F4B860",
-    "coral": "#F16F7D",
-    "text": "#F3F7FC",
-    "muted": "#9EADC2",
-    "border": "rgba(160,185,220,0.13)",
+    "amber": "#FF9E00",
+    "coral": "#FF2A5F",
+    "text": "#F8FAFC",
+    "muted": "#A8B5C8",
+    "border": "rgba(0,245,212,0.18)",
 }
 
 CSS = f"""
@@ -312,7 +327,80 @@ div[data-testid="stForm"] {{
 
 
 def inject_theme() -> None:
-    st.markdown(CSS, unsafe_allow_html=True)
+    asset_path = Path(__file__).resolve().parents[2] / "assets" / "command_center.css"
+    additional_css = asset_path.read_text(encoding="utf-8")
+    st.markdown(CSS + f"<style>{additional_css}</style>", unsafe_allow_html=True)
+
+
+def render_hero_command_banner() -> None:
+    st.markdown(
+        """
+        <section class="cs-command-hero">
+          <div class="cs-command-kicker">Civic operations intelligence · NYC 311</div>
+          <h1>CivicSense AI</h1>
+          <p>Creation-time resolution-risk research for human-reviewed service operations.</p>
+          <div class="cs-command-status">
+            <span>MODEL PIPELINE · LOCAL</span><span>CREATION-TIME FIREWALL · ENFORCED</span>
+            <span>SHAP XAI · AVAILABLE</span><span>DRIFT TELEMETRY · RESEARCH</span>
+          </div>
+          <div class="cs-team-credit">Academic research prototype · Team details in private submission copy</div>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
+    with st.expander("Scientific Integrity & Governance Notice"):
+        st.markdown(
+            "The model uses creation-time fields only. Its scores are uncalibrated rankings; "
+            "the 30-day label is a research benchmark, not an official NYC SLA. SHAP shows "
+            "predictive association, not causation. Review every flag with an authorized "
+            "supervisor; no prediction triggers dispatch or case handling automatically."
+        )
+
+
+def render_telemetry_kpi(
+    label: str, value: str, badge: str, subtitle: str
+) -> None:
+    st.markdown(
+        f"""
+        <div class="cs-telemetry-kpi">
+          <div class="cs-telemetry-label">{escape(label)}</div>
+          <div class="cs-telemetry-value">{escape(value)}</div>
+          <div class="cs-telemetry-badge">{escape(badge)}</div>
+          <div class="cs-telemetry-subtitle">{escape(subtitle)}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_reason_code_pill(
+    code: str, feature: str, direction: str, magnitude: str
+) -> None:
+    st.markdown(
+        f'<div class="cs-reason-pill"><b>{escape(code)}</b><span>{escape(feature)}</span>'
+        f'<strong>{escape(direction)} · {escape(magnitude)}</strong></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def render_copilot_briefing_card(briefing: dict) -> None:
+    actions = "".join(
+        f"<li>{escape(str(item))}</li>"
+        for item in briefing.get("supervisor_action_items", [])
+    )
+    st.markdown(
+        f"""
+        <section class="cs-copilot-card">
+          <div class="cs-command-kicker">HUMAN REVIEW BRIEF</div>
+          <h3>{escape(str(briefing.get("headline", "")))}</h3>
+          <p><b>Escalation:</b> {escape(str(briefing.get("escalation_protocol", "")))}</p>
+          <p><b>Checkpoint:</b> {escape(str(briefing.get("sla_buffer_recommendation", "")))}</p>
+          <ul>{actions}</ul>
+          <small>{escape(str(briefing.get("scientific_caveat", "")))}</small>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def render_brand() -> None:

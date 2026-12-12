@@ -1,0 +1,182 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+html, body, [class*="css"] {
+  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+}
+
+h1, h2, h3, .cs-page-title {
+  font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+}
+
+div[data-testid="stMetricValue"],
+.cs-telemetry-value,
+.cs-telemetry-badge,
+.cs-reason-pill b {
+  font-family: "JetBrains Mono", "IBM Plex Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.stApp {
+  background:
+    radial-gradient(circle at 82% -10%, rgba(0, 245, 212, .10), transparent 30rem),
+    radial-gradient(circle at 8% 100%, rgba(77, 163, 255, .08), transparent 34rem),
+    #040711;
+}
+
+section[data-testid="stSidebar"] {
+  background: linear-gradient(180deg, #070D19 0%, #0B1324 100%);
+  border-right: 1px solid rgba(0, 245, 212, .18);
+}
+
+.cs-command-hero,
+.cs-telemetry-kpi,
+.cs-copilot-card {
+  background: rgba(11, 19, 36, .82);
+  border: 1px solid rgba(0, 245, 212, .20);
+  border-radius: 16px;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, .22);
+  backdrop-filter: blur(16px);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+.cs-command-hero:hover,
+.cs-telemetry-kpi:hover,
+.cs-copilot-card:hover {
+  transform: translateY(-2px);
+  border-color: #00F5D4;
+  box-shadow: 0 18px 48px rgba(0, 245, 212, .08);
+}
+
+.cs-command-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 1.5rem 1.7rem;
+  margin-bottom: 1rem;
+}
+
+.cs-command-hero h1 {
+  margin: .25rem 0;
+  color: #F8FAFC;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+}
+
+.cs-command-hero p,
+.cs-copilot-card p,
+.cs-copilot-card small {
+  color: #A8B5C8;
+}
+
+.cs-command-kicker,
+.cs-telemetry-label {
+  color: #00F5D4;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.cs-command-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin-top: 1rem;
+}
+
+.cs-command-status span,
+.cs-team-credit,
+.cs-telemetry-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(0, 245, 212, .20);
+  border-radius: 999px;
+  background: rgba(0, 245, 212, .06);
+  color: #C6FDF2;
+  padding: .3rem .6rem;
+  font-size: .64rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+.cs-team-credit {
+  margin-top: .8rem;
+  color: #A8B5C8;
+  border-color: rgba(168, 181, 200, .20);
+  background: rgba(168, 181, 200, .05);
+}
+
+.cs-telemetry-kpi {
+  min-height: 140px;
+  padding: 1rem;
+  border-top: 2px solid #00F5D4;
+}
+
+.cs-telemetry-value {
+  margin: .65rem 0 .45rem;
+  color: #F8FAFC;
+  font-size: clamp(1.45rem, 2.4vw, 2rem);
+  font-weight: 600;
+}
+
+.cs-telemetry-subtitle {
+  margin-top: .55rem;
+  color: #A8B5C8;
+  font-size: .78rem;
+}
+
+.cs-reason-pill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+  margin: .35rem 0;
+  padding: .65rem .8rem;
+  border: 1px solid rgba(0, 245, 212, .17);
+  border-radius: 11px;
+  background: rgba(11, 19, 36, .76);
+}
+
+.cs-reason-pill b { color: #00F5D4; }
+.cs-reason-pill span { color: #F8FAFC; }
+.cs-reason-pill strong { margin-left: auto; color: #A8B5C8; font-size: .75rem; }
+
+.cs-copilot-card { padding: 1rem 1.2rem; }
+.cs-copilot-card h3 { color: #F8FAFC; }
+.cs-copilot-card ul { color: #D7E1EC; padding-left: 1.2rem; }
+.cs-copilot-card li { margin: .35rem 0; }
+.cs-copilot-card small { display: block; margin-top: .8rem; line-height: 1.5; }
+
+.cs-risk-critical { color: #FF2A5F; }
+.cs-risk-high { color: #FF9E00; }
+.cs-risk-moderate { color: #FACC15; }
+.cs-risk-low { color: #00E676; }
+
+.stTabs [data-baseweb="tab-list"] {
+  gap: .35rem;
+  border-bottom: 1px solid rgba(0, 245, 212, .14);
+}
+
+.stTabs [data-baseweb="tab"] {
+  height: 2.7rem;
+  border-radius: 10px 10px 0 0;
+  background: rgba(11, 19, 36, .52);
+  color: #A8B5C8;
+}
+
+.stTabs [aria-selected="true"] {
+  color: #00F5D4 !important;
+  background: rgba(0, 245, 212, .08) !important;
+}
+
+@media (max-width: 720px) {
+  .cs-command-hero { padding: 1.1rem; }
+  .cs-command-status span { font-size: .58rem; }
+  .cs-reason-pill strong { width: 100%; margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}

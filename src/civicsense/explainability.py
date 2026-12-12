@@ -11,6 +11,52 @@ from civicsense.config import CATEGORICAL_FEATURES, FEATURE_COLUMNS, NUMERIC_FEA
 from civicsense.data import make_features
 
 
+def find_counterfactual_interventions(
+    pipeline: Any,
+    record: dict[str, Any],
+    target_threshold: float = 0.45,
+    top_k: int = 3,
+) -> list[dict[str, Any]]:
+    """Return a governance notice when no causal intervention is supported.
+
+    The training data contains intake attributes and observed outcomes, not
+    operational actions or treatment assignments. Editing intake facts in a
+    counterfactual would therefore be a model sensitivity exercise, not a
+    validated intervention recommendation.
+    """
+    if not 0 <= target_threshold <= 1:
+        raise ValueError("target_threshold must be between 0 and 1.")
+    if top_k < 1:
+        raise ValueError("top_k must be at least 1.")
+    if not hasattr(pipeline, "predict_proba"):
+        raise TypeError("The supplied pipeline must implement predict_proba.")
+
+    features = make_features(pd.DataFrame([record]))
+    if list(features.columns) != FEATURE_COLUMNS:
+        raise ValueError("Counterfactual input does not match the model feature contract.")
+    score = float(pipeline.predict_proba(features)[0, 1])
+    return [
+        {
+            "intervention_title": "No validated operational counterfactual",
+            "changed_feature": None,
+            "from_value": None,
+            "to_value": None,
+            "baseline_risk": score,
+            "new_risk": score,
+            "delta_pct": 0.0,
+            "crosses_safe_threshold": False,
+            "target_threshold": target_threshold,
+            "score_type": "uncalibrated_model_score",
+            "operational_rationale": (
+                "The training data contains no recorded intervention or treatment variable. "
+                "Changing borough, complaint type, submission time, or agency would alter "
+                "observed intake facts rather than simulate a proven action; no causal risk "
+                "reduction is claimed."
+            ),
+        }
+    ][:top_k]
+
+
 def _category_maps(model: Any) -> dict[str, list[Any]]:
     encoder = model.named_steps["preprocessor"].named_transformers_["categorical"]
     return {
