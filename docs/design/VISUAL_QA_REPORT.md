@@ -1,38 +1,35 @@
 # CivicSense AI Visual QA Report
 
-## Status
+## Release status
 
-Initial visual QA was completed through a live Chrome screenshot at 1440x1000, plus AppTest and live health checks. A later headless screenshot pass became unreliable after repeated Streamlit server restart cycles, so remaining screenshot claims are limited to the inspected desktop frame and no unverified claims are made for pages not inspected.
+Automated application and artifact checks passed for the grouped navigation redesign and optional 3D terrain. No new browser screenshot was captured for this release; visual layout and browser-specific rendering are not claimed as manually verified.
 
-## Runtime verification completed
+## Verified
 
-- Streamlit server launched on `127.0.0.1:8501` and HTTP health was verified
-- Health endpoint returned HTTP 200
-- AppTest startup completed without exceptions
-- All 12 configured pages passed AppTest navigation
-- AppTest route smoke check remained independent of browser CSS rendering
-- Desktop Chrome screenshot inspected at 1440x1000
-- The desktop frame showed a coherent dark shell, readable status/KPI hierarchy, branded sidebar, and real charts
-- A 390px mobile capture was attempted; the browser showed the collapsed/expanded sidebar risk, so final responsive QA requires an interactive browser session
-- A later clean-server headless capture was unreliable/blank; no visual pass is claimed from that output
+- Pytest: 20 passed, 0 failures.
+- Ruff: passed.
+- All 12 Streamlit routes started and ran through AppTest.
+- AppTest clicked the grouped sidebar navigation button and confirmed the selected page.
+- The default 3D terrain route rendered from the current real sample; the alternate rounded point-map selector also ran without errors.
+- The 3D aggregation produced 1,851 supported rounded area/year cells from 42,707 resolved records, covering 2020–2024 and all five boroughs.
+- Reports Center date filtering/download controls and a grounded assistant query passed the delivery interaction checks.
+- Guide PDF generation and ZIP integrity/privacy-exclusion checks passed.
+- CSS includes visible focus treatments and `prefers-reduced-motion` handling; these rules have not been independently measured in a browser.
 
-## Pending visual verification
+## Not visually verified in this release
 
-- Desktop screenshot at 1440x900
-- Laptop screenshot at 1366x768
-- Tablet responsive check
-- Mobile-width responsive check (headless attempt incomplete)
-- Chart readability and sidebar height
-- Form focus/keyboard state
-- Reduced-motion rendering
-- PyDeck fallback and browser WebGL behavior
+- Desktop, laptop, tablet, and mobile screenshots.
+- Keyboard-only traversal and screen-reader announcements.
+- Formal WCAG contrast/accessibility conformance.
+- Plotly animation playback and WebGL behavior in supported browsers.
+- PyDeck rendering/fallback behavior in a real browser.
+- Small-screen table/sidebar usability and page height.
 
-## Required QA exit criteria
+The prior desktop screenshot showed a coherent dark shell, but prior mobile/headless captures were inconsistent. This report does not treat AppTest as a substitute for browser QA.
 
-- Distinct visual identity visible in screenshots
-- Page hierarchy remains readable at 1366x768
-- Sidebar/navigation can reach every page
-- Tables do not become unusable on smaller widths
-- Charts remain legible and use semantic colors
-- AI chat and evidence tables preserve clear hierarchy
-- No unsupported external or live status is represented
+## Release acceptance boundary
+
+- Navigation exposes all pages through native buttons and preserves an explicit active state.
+- No unsupported live status, calibrated probability, causal claim, or official SLA determination is represented.
+- The 3D view is an animated, aggregated visualization of historical resolved sample records; coordinates are coarsely rounded and low-support cells are omitted.
+- Manual responsive/accessibility/browser-rendering QA remains open.

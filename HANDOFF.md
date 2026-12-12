@@ -1,19 +1,19 @@
 # Handoff
 
-**Project:** CivicSense AI, Idea 03: NYC 311 service-request resolution-risk research prototype.
+**Project:** CivicSense AI, Idea 03 — NYC 311 service-request resolution-risk research prototype.
 
-**Working state:** The dark-first command platform, retrained HGB pipeline, grounded local assistant, Reports Center, calibration diagnostics, PyDeck map, and consolidated public guide are under the final master transformation. Audit/design documents are in `docs/audit/` and `docs/design/`.
+**Working state:** The local Streamlit app has grouped, numbered button navigation (no radio circles), refined gradient/focus/hover treatments, reduced-motion-aware page transitions, and a selectable 3D closure-time terrain alongside the rounded PyDeck point map. Academic ML/model behavior was not changed.
 
-**Verified:** The target is a research benchmark of more than 30 calendar days to closure, not an official SLA. The sample has 53,000 rows, 49,623 eligible resolved outcomes, and 3,377 right-censored open outcomes. The selected HistGradientBoosting model achieved test average precision 0.601 and recall 0.554 on 7,443 chronological test records; scores remain uncalibrated. Identical creation timestamps are kept in a single split/CV fold. The Reports Center filters real loaded records and provides aggregate-only PDF/CSV exports. The assistant uses local-only intent/entity matching and computes sample answers; it is not a generative LLM. Latest validation passed 18 tests, Ruff, all 12 AppTest routes, live HTTP health, assistant/report interactions, EDA regeneration, model retraining, and guide/PDF/ZIP checks.
+**Verified:** Full release builder passed 20 tests, Ruff, all 12 AppTest routes, a sidebar navigation click, the 3D route and point-map switch, Reports Center filtering/download controls, and a grounded assistant query. The 11-page public guide PDF and 54-file local ZIP were regenerated; ZIP integrity and exclusions passed. The terrain aggregates 42,707 resolved records into 1,851 supported rounded area/year cells across all five boroughs and 2020–2024. Browser screenshot, mobile, formal accessibility, screen-reader, and browser-specific WebGL/PyDeck verification remain open.
 
-**Important files:** `README.md`, `docs/CivicSense_AI_Complete_Guide.md`, `PROJECT_STATUS.md`, `TASKS.md`, `src/civicsense/assistant.py`, `src/civicsense/reporting.py`, `app.py`, `scripts/build_delivery.py`, `models/civicsense_pipeline.joblib`, `reports/generated/`.
+**Important files:** `app.py`, `src/civicsense/ui.py`, `tests/test_ui.py`, `scripts/build_delivery.py`, `docs/CivicSense_AI_Complete_Guide.md`, `docs/audit/ACADEMIC_REQUIREMENTS_GAP_ANALYSIS.md`, `docs/design/VISUAL_QA_REPORT.md`, and project control files.
 
-**Current deliverables:** One complete public guide in Markdown and an 11-page PDF under `docs/`; internal implementation audit/design documents under `docs/audit/` and `docs/design/`; a private academic report/team information under ignored `private_submission/`; and root-level `CivicSense_AI_Final_Delivery.zip`. Raw data, virtual environment, Git metadata, audit/design docs, and secrets are excluded from the public ZIP.
+**Current deliverables:** Public user guide Markdown/PDF in `docs/`; local `CivicSense_AI_Final_Delivery.zip`; raw sample, private report, and team details are not public Git content. The ZIP is a local handoff package and is not committed.
 
 **Current blocker:** None.
 
-**Latest stable checkpoint:** `300e48208c7659e1bb5aa8f5756cfd29bc8eb9f3` is pushed to `origin/main`.
+**Latest stable checkpoint:** `76ae5140518c23b9dcd454baf9b4a862d52e4055` is on `origin/main`. The current UI/docs refresh is verified locally but still needs commit/push; update this line with the new published checkpoint afterward.
 
-**Next exact actions:** None for the requested enhancement. Follow `docs/CivicSense_AI_Complete_Guide.md` to install, acquire a fresh sample, train, and run locally. Hosting remains deferred.
+**Next exact actions:** Review final diff and privacy boundaries, commit public-safe changes, push to `origin/main`, verify the pushed SHA/worktree, then update the checkpoint record.
 
-**Do not repeat:** Do not download the full NYC dataset; do not label unresolved requests negative; do not use `due_date` as resolution SLA; do not expose student IDs outside the local private package; do not claim calibration, citywide representativeness, hosted deployment, or a generative AI agent.
+**Do not repeat:** Do not download the full NYC dataset; do not label unresolved requests negative; do not use `due_date` as the resolution SLA; do not commit raw/private files or the ZIP; do not claim calibration, citywide representativeness, official SLA status, hosted deployment, or generative AI.

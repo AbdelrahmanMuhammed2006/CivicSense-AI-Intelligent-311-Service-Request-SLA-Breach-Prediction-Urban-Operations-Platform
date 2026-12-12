@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-12
+- Replaced the sidebar radio with grouped, numbered native page buttons, a distinct active state, visible focus, and gradient primary actions; removed the radio selection circles.
+- Added restrained page transitions, hover feedback, and reduced-motion handling without adding UI dependencies.
+- Added a borough-filtered Plotly 3D closure-time terrain with rounded area/year aggregation, minimum sample support, hover details, and an interactive creation-year animation; kept the privacy-rounded PyDeck point map available.
+- Added focused 3D aggregation tests and extended the release AppTest to click navigation and switch map visualization modes.
+- Updated the unified guide, academic gap analysis, implementation audit, design system, component inventory, and delivery-management records to distinguish implemented bonus work from remaining browser accessibility/responsive verification.
 - Inspected the two supplied academic PDFs and captured the Idea 03 and rubric requirements.
 - Confirmed the specified GitHub repository was empty and cloned it locally.
 - Inspected the official NYC 311 dataset metadata and verified live API access.

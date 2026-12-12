@@ -23,7 +23,9 @@ from civicsense.reporting import (
     summarize_filtered_requests,
 )
 from civicsense.ui import (
+    NAVIGATION_GROUPS,
     apply_plot_theme,
+    build_urban_terrain,
     inject_theme,
     render_brand,
     render_page_intro,
@@ -79,24 +81,29 @@ model = get_model(str(MODEL_DIR / "civicsense_pipeline.joblib")) if (
 render_brand()
 st.sidebar.caption("NYC 311 · Human-reviewed operations support")
 st.sidebar.markdown("### CivicSense AI")
-st.sidebar.markdown("**WORKSPACE**")
-page = st.sidebar.radio(
-    "Navigate",
-    [
-        "Executive dashboard",
-        "Complaint explorer",
-        "Risk prioritization queue",
-        "Case investigation",
-        "Prediction studio",
-        "Batch prediction center",
-        "Model evaluation",
-        "Reports center",
-        "Explainability lab",
-        "Urban intelligence map",
-        "Data quality",
-        "Grounded analytics assistant",
-    ],
-)
+if "current_page" not in st.session_state:
+    st.session_state["current_page"] = "Executive dashboard"
+
+
+def _navigate_to(page_name: str) -> None:
+    st.session_state["current_page"] = page_name
+
+
+page_index = 0
+for group_name, group_pages in NAVIGATION_GROUPS:
+    st.sidebar.caption(group_name)
+    for page_name in group_pages:
+        page_index += 1
+        page_key = "nav_" + "_".join(page_name.casefold().split())
+        st.sidebar.button(
+            f"{page_index:02d}   {page_name}",
+            key=page_key,
+            type="primary" if st.session_state["current_page"] == page_name else "secondary",
+            use_container_width=True,
+            on_click=_navigate_to,
+            args=(page_name,),
+        )
+page = st.session_state["current_page"]
 st.sidebar.divider()
 st.sidebar.caption(f"Local sample: {len(records):,} source records")
 if model is None:
@@ -306,7 +313,7 @@ elif page == "Complaint explorer":
 
 elif page == "Risk prioritization queue":
     if _require_model():
-        if st.button("Score currently open sampled requests"):
+        if st.button("Score currently open sampled requests", type="primary"):
             open_cases = records.loc[
                 records["closed_date"].isna() & records["created_date"].notna()
             ].copy()
@@ -354,7 +361,7 @@ elif page == "Risk prioritization queue":
 elif page == "Case investigation":
     identifiers = records["unique_key"].dropna().astype(str)
     case_id = st.text_input("NYC 311 request ID", value="")
-    if st.button("Investigate request"):
+    if st.button("Investigate request", type="primary"):
         matches = records.loc[records["unique_key"].astype(str) == case_id.strip()]
         if matches.empty:
             st.error("That request ID is not in the locally acquired sample.")
@@ -414,7 +421,10 @@ elif page == "Prediction studio":
             channel = left.selectbox("Submission channel", channel_options)
             created_day = right.date_input("Request creation date")
             created_hour = left.slider("Creation hour", min_value=0, max_value=23, value=12)
-            submitted = st.form_submit_button("Estimate research-benchmark risk")
+            submitted = st.form_submit_button(
+                "Estimate research-benchmark risk",
+                type="primary",
+            )
         if submitted:
             request = pd.DataFrame(
                 [{
@@ -449,7 +459,7 @@ elif page == "Batch prediction center":
             "borough, location_type, and open_data_channel_type; omitted values are treated as Unknown. "
             "Unknown categories are handled by the fitted pipeline."
         )
-        if uploaded is not None and st.button("Validate and score batch"):
+        if uploaded is not None and st.button("Validate and score batch", type="primary"):
             payload = uploaded.getvalue()
             if len(payload) > MAX_BATCH_BYTES:
                 st.error(f"CSV exceeds the {MAX_BATCH_BYTES // (1024 * 1024)} MiB upload limit.")
@@ -719,40 +729,123 @@ elif page == "Urban intelligence map":
             selected = st.selectbox("Borough filter", boroughs)
             if selected != "All":
                 coordinates = coordinates.loc[coordinates["borough"] == selected]
-            coordinates["lat"] = coordinates["latitude"].round(3)
-            coordinates["lon"] = coordinates["longitude"].round(3)
-            map_frame = coordinates[["lat", "lon"]].rename(
-                columns={"lat": "latitude", "lon": "longitude"}
+            visualization = st.selectbox(
+                "Visualization",
+                ["3D closure-time terrain", "Interactive point map"],
+                help="The 3D view aggregates resolved records into rounded spatial cells and can animate by creation year.",
             )
-            scatter_layer = pdk.Layer(
-                "ScatterplotLayer",
-                data=map_frame,
-                get_position="[longitude, latitude]",
-                get_radius=90,
-                get_fill_color=[53, 213, 232, 150],
-                get_line_color=[100, 139, 255, 180],
-                line_width_min_pixels=1,
-                pickable=True,
-            )
-            st.pydeck_chart(
-                pdk.Deck(
-                    map_style=None,
-                    initial_view_state=pdk.ViewState(
-                        latitude=40.7128,
-                        longitude=-74.0060,
-                        zoom=9.1,
-                        pitch=35,
-                        bearing=-8,
+            if visualization == "3D closure-time terrain":
+                terrain = build_urban_terrain(coordinates)
+                if terrain.empty:
+                    st.info(
+                        "There are not enough resolved records in the selected area to show "
+                        "the minimum-support 3D view."
+                    )
+                else:
+                    animation = (
+                        {"animation_frame": "creation_year"}
+                        if terrain["creation_year"].nunique() > 1
+                        else {}
+                    )
+                    animation_group = (
+                        {"animation_group": "cell_id"}
+                        if terrain["creation_year"].nunique() > 1
+                        else {}
+                    )
+                    terrain_chart = px.scatter_3d(
+                        terrain,
+                        x="longitude_cell",
+                        y="latitude_cell",
+                        z="median_resolution_days",
+                        color="benchmark_rate",
+                        size="request_count",
+                        hover_name="borough",
+                        hover_data={
+                            "creation_year": True,
+                            "request_count": True,
+                            "median_resolution_days": ":.1f",
+                            "benchmark_rate": ":.1%",
+                            "longitude_cell": False,
+                            "latitude_cell": False,
+                        },
+                        color_continuous_scale=[
+                            "#31C7A5",
+                            "#35D5E8",
+                            "#648BFF",
+                            "#F16F7D",
+                        ],
+                        range_color=[0, 1],
+                        labels={
+                            "longitude_cell": "Longitude (rounded cell)",
+                            "latitude_cell": "Latitude (rounded cell)",
+                            "median_resolution_days": "Median resolution days",
+                            "benchmark_rate": "Over-30-day benchmark rate",
+                            "request_count": "Resolved requests",
+                            "creation_year": "Created year",
+                        },
+                        title="Resolution-time terrain · actual resolved sample",
+                        **animation,
+                        **animation_group,
+                    )
+                    terrain_chart.update_layout(
+                        scene={
+                            "xaxis_title": "Longitude · rounded",
+                            "yaxis_title": "Latitude · rounded",
+                            "zaxis_title": "Median days to closure",
+                            "bgcolor": "rgba(0,0,0,0)",
+                            "xaxis": {"gridcolor": "rgba(160,185,220,0.12)"},
+                            "yaxis": {"gridcolor": "rgba(160,185,220,0.12)"},
+                            "zaxis": {"gridcolor": "rgba(160,185,220,0.12)"},
+                        },
+                        transition={"duration": 450},
+                    )
+                    terrain_chart.update_traces(marker={"opacity": 0.88})
+                    st.plotly_chart(
+                        apply_plot_theme(terrain_chart),
+                        width="stretch",
+                        key="urban_terrain_3d",
+                    )
+                    st.caption(
+                        f"{len(terrain):,} rounded area/year cells from "
+                        f"{int(terrain['request_count'].sum()):,} resolved requests. "
+                        "Height is median closure time; color is the descriptive benchmark rate. "
+                        "Cells below the minimum support are omitted."
+                    )
+            else:
+                coordinates["lat"] = coordinates["latitude"].round(3)
+                coordinates["lon"] = coordinates["longitude"].round(3)
+                map_frame = coordinates[["lat", "lon"]].rename(
+                    columns={"lat": "latitude", "lon": "longitude"}
+                )
+                scatter_layer = pdk.Layer(
+                    "ScatterplotLayer",
+                    data=map_frame,
+                    get_position="[longitude, latitude]",
+                    get_radius=90,
+                    get_fill_color=[53, 213, 232, 150],
+                    get_line_color=[100, 139, 255, 180],
+                    line_width_min_pixels=1,
+                    pickable=True,
+                )
+                st.pydeck_chart(
+                    pdk.Deck(
+                        map_style=None,
+                        initial_view_state=pdk.ViewState(
+                            latitude=40.7128,
+                            longitude=-74.0060,
+                            zoom=9.1,
+                            pitch=35,
+                            bearing=-8,
+                        ),
+                        layers=[scatter_layer],
+                        tooltip={"text": "Rounded sample point"},
                     ),
-                    layers=[scatter_layer],
-                    tooltip={"text": "Rounded sample point"},
-                ),
-                width="stretch",
-            )
-            st.caption(
-                f"{len(coordinates):,} valid mapped source records; coordinates are rounded "
-                "to roughly 100-metre precision for display. Only NYC records are represented."
-            )
+                    width="stretch",
+                )
+                st.caption(
+                    f"{len(coordinates):,} valid mapped source records; coordinates are rounded "
+                    "to roughly 100-metre precision for display. Only NYC records are represented."
+                )
 
 elif page == "Data quality":
     st.subheader("Measured local-sample quality")

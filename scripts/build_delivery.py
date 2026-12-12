@@ -39,6 +39,7 @@ from reportlab.platypus import (
 )
 
 from civicsense.data import build_training_data
+from civicsense.ui import NAVIGATION_GROUPS
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports" / "generated"
@@ -570,19 +571,42 @@ def run_quality_checks() -> dict:
     app_test = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60).run()
     if app_test.exception:
         raise RuntimeError(f"Streamlit startup failed: {app_test.exception[0].message}")
-    radio = app_test.sidebar.radio[0]
-    page_names = list(radio.options)
+    page_names = [name for _, group in NAVIGATION_GROUPS for name in group]
+    navigation_button = next(
+        (
+            button
+            for button in app_test.get("button")
+            if button.key == "nav_urban_intelligence_map"
+        ),
+        None,
+    )
+    if navigation_button is None:
+        raise RuntimeError("The Urban Intelligence Map navigation button is missing.")
+    navigation_button.click()
+    app_test.run()
+    if app_test.session_state["current_page"] != "Urban intelligence map":
+        raise RuntimeError("Navigation button did not open the Urban Intelligence Map.")
+
     for page_name in page_names:
-        app_test.sidebar.radio[0].set_value(page_name)
+        app_test.session_state["current_page"] = page_name
         app_test.run()
         if app_test.exception:
             raise RuntimeError(
                 f"Streamlit page {page_name!r} failed: {app_test.exception[0].message}"
             )
 
+    app_test.session_state["current_page"] = "Urban intelligence map"
+    app_test.run()
+    app_test.selectbox[1].set_value("Interactive point map")
+    app_test.run()
+    if app_test.exception:
+        raise RuntimeError(
+            f"Urban point-map interaction failed: {app_test.exception[0].message}"
+        )
+
     if "Reports center" not in page_names:
         raise RuntimeError("The Reports Center page is missing from Streamlit navigation.")
-    app_test.sidebar.radio[0].set_value("Reports center")
+    app_test.session_state["current_page"] = "Reports center"
     app_test.run()
     if app_test.exception:
         raise RuntimeError(
@@ -607,7 +631,7 @@ def run_quality_checks() -> dict:
 
     if "Grounded analytics assistant" not in page_names:
         raise RuntimeError("The grounded analytics assistant page is missing.")
-    app_test.sidebar.radio[0].set_value("Grounded analytics assistant")
+    app_test.session_state["current_page"] = "Grounded analytics assistant"
     app_test.run()
     app_test.text_input[0].set_value("Which borough has the highest 30-day benchmark rate?")
     app_test.form_submit_button[0].click()
@@ -633,6 +657,11 @@ def run_quality_checks() -> dict:
         "reports_center_interaction": {
             "date_filter": "passed",
             "download_controls": "PDF and aggregate CSV available",
+        },
+        "navigation_interaction": "grouped sidebar button opened the Urban Intelligence Map",
+        "urban_map_interaction": {
+            "3d_terrain": "route rendered from the real sample",
+            "point_map": "visualization selector interaction passed",
         },
         "assistant_interaction": "grounded benchmark comparison passed",
     }

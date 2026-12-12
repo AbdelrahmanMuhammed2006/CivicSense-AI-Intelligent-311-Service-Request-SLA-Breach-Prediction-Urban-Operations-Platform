@@ -16,3 +16,5 @@
 - Risk scores are not calibrated probabilities; the 30-day target is a research benchmark, not an official resolution SLA.
 - The analytics assistant supports a bounded set of local natural-language question patterns; it is not a general-purpose generative LLM. AppTest checks the benchmark comparison workflow but does not replace evaluation with real users.
 - AppTest verifies startup/navigation across all 12 pages and exercises the Reports Center date filter/download-control presence and assistant answer interaction. It does not replace real browser download testing, accessibility, load, or security testing.
+- The new 3D closure-time terrain aggregates the current bounded sample into coarse spatial cells and omits cells with fewer than eight resolved records per borough/year cell. It is descriptive, not live, causal, or a city operations risk overlay.
+- The new grouped navigation and motion styles pass AppTest, but mobile layout, browser keyboard/screen-reader behavior, formal WCAG conformance, Plotly WebGL, and PyDeck fallback still need real-browser verification.

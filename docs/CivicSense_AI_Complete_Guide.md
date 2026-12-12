@@ -31,13 +31,13 @@ The application supports portfolio exploration, open-case research prioritizatio
 | Chronological held-out test | 7,443 records |
 | Test average precision / ROC AUC | 0.601 / 0.959 |
 | Test precision / recall / F1 | 0.528 / 0.554 / 0.541 |
-| Verification at release | 18 tests, Ruff, all 12 app routes, and Reports Center interaction check |
+| Verification at release | 20 tests passed, Ruff passed, all 12 routes and primary interactions passed, 11-page guide PDF, 54-file ZIP integrity/privacy checks passed |
 
 These are measurements from the recorded sample and training run, not guarantees about future data or citywide performance.
 
 ## 2. Application tour
 
-The Streamlit sidebar provides these work areas:
+The Streamlit sidebar groups the 12 work areas into Command, Predict & Evaluate, and Explore & Report. Numbered native buttons show the active page without radio-selection circles; keyboard focus is visible.
 
 1. **Executive dashboard** — sample-level volume, outcome coverage, borough and time patterns, resolution durations, and descriptive portfolio signals. Category comparisons are shown only with adequate resolved support; they remain associations, not causes.
 2. **Complaint explorer** — filter sampled source records by borough, complaint type, and request identifier. The visible table is capped, and precise addresses and coordinates are withheld.
@@ -48,11 +48,17 @@ The Streamlit sidebar provides these work areas:
 7. **Model evaluation** — review chronological holdout metrics, confusion matrix, threshold, calibration diagnostics, and classification tradeoffs. Calibration diagnostics describe reliability; they do not convert scores into probabilities.
 8. **Reports center** — filter by creation date, borough, and complaint type; inspect aggregate counts/rates; download PDF and aggregate-only CSV. No request IDs, addresses, or coordinates are included in these reports.
 9. **Explainability lab** — view global and local model attribution calculated against actual sample records.
-10. **Urban intelligence map** — inspect available NYC sample coordinates rounded to three decimal places; records outside NYC coordinate bounds are excluded.
+10. **Urban intelligence map** — switch between a rounded NYC point map and an interactive 3D closure-time terrain. The terrain aggregates resolved source records into coarsely rounded area/year cells, uses median days to closure for height and the descriptive 30-day benchmark rate for color, omits cells below minimum support, and can animate across creation years. Records outside NYC coordinate bounds are excluded.
 11. **Data quality** — inspect missingness, duplicate handling, unresolved outcomes, invalid dates, and sample composition.
 12. **Grounded analytics assistant** — ask supported natural-language questions about local sample counts, borough/category volume, the research benchmark, resolution time, open requests, and model-ranked open-case review. The assistant calculates answers locally and displays supporting aggregate evidence when available.
 
 Predictions are optional if the trained model file is absent. The sample-backed browsing and data-quality pages may still work. Model workflows display setup guidance when training has not been completed.
+
+The shared interface uses restrained gradients, hover/focus feedback, and short page transitions. Reduced-motion preferences are honored. The 3D visualization and its animation use only the local sample and remain descriptive, not live operational intelligence. AppTest covers page routing and behavior; real-browser responsiveness, accessibility, and browser-specific 3D rendering still require manual QA.
+
+### Bonus product capabilities
+
+Beyond the core supervised-classification requirement, the local prototype includes a deterministic analytics assistant with evidence, single-case and batch prediction, SHAP case/global explanations, aggregate PDF/CSV reporting, an interactive NYC map, and the optional animated 3D closure-time terrain. These are local research and demonstration capabilities; they do not represent production deployment, autonomous decision-making, a general-purpose LLM, or official city SLA enforcement.
 
 ### Short demonstration runbook
 
@@ -96,7 +102,7 @@ Example questions include “Which borough has the highest 30-day benchmark rate
 | Metrics and error analysis | AP, ROC AUC, precision, recall, F1, confusion matrix, FP/FN | Results reflect only the recorded sample/test period |
 | Saved pipeline and explainability | Serialized scikit-learn pipeline, reload test, global/local SHAP | Attributions are not causes; scores are uncalibrated |
 | Working application and reporting | Twelve Streamlit workflows; case, batch, map, assistant, filtered PDF/CSV | Local prototype only; human review required |
-| Testing and documentation | 18 tests, Ruff, AppTest interactions, this consolidated guide | No full browser/accessibility/load/security audit |
+| Testing and documentation | 20 tests, Ruff, 12-route AppTest, interaction checks, this consolidated guide | No full browser/accessibility/load/security audit |
 | Hosted generative AI, RAG, deployment, monitoring | Explicitly documented as not implemented | No authorized provider, retrieval index, hosted service, or production monitor |
 
 ## 5. Data source, acquisition, and downloaded resources

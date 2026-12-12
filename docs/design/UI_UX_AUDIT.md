@@ -1,10 +1,10 @@
 # CivicSense AI UI/UX Audit
 
-## Initial state
+## Baseline state (before the master transformation)
 
-The app was functional but stylistically light, widget-heavy, and primarily composed of Streamlit defaults and repeated metrics/tables. Navigation was a flat radio list. The executive dashboard had real evidence but lacked a command-center hierarchy.
+The app was functional but stylistically light, widget-heavy, and primarily composed of Streamlit defaults and repeated metrics/tables. Navigation was a flat radio list. The executive dashboard had real evidence but lacked a command-center hierarchy. The findings below describe that baseline and are retained for audit history, not as claims about the current interface.
 
-## Verified issues
+## Baseline findings
 
 - No cohesive dark-first product shell.
 - Flat 12-item sidebar without navigation groups or page descriptors.
@@ -18,15 +18,17 @@ The app was functional but stylistically light, widget-heavy, and primarily comp
 - Mobile/tablet behavior is not visually verified.
 - Loading, focus, and reduced-motion behavior need explicit CSS/markup.
 
-## Required fixes
+## Current implementation
 
-- Add a branded header and page-intro system.
-- Add grouped navigation and active-page context.
-- Add dark theme tokens and semantic chart templates.
-- Redesign command center with 5-6 meaningful panels.
-- Add status and model health strip using real artifacts.
-- Add reusable CSS and component helper module.
-- Improve Plotly titles, axes, tooltips, and semantic colors.
-- Add a dark PyDeck map with borough/category filters and source privacy controls.
-- Improve assistant message hierarchy and sources/tool state.
-- Add browser screenshot QA once a visual browser is available.
+- Dark-first shared shell, branded header, page introductions, status strip, semantic chart theme, PyDeck map, and local assistant are implemented.
+- Sidebar navigation is grouped and uses numbered native buttons with an explicit active state; the radio selection circles have been removed.
+- Primary actions, hover/focus states, page entrance motion, and reduced-motion preferences are styled in the shared UI system.
+- The map offers a real-record 3D closure-time terrain with rounded spatial cells, minimum cell support, and a user-controlled creation-year animation, alongside the existing rounded point map.
+- These visual enhancements do not add a hosted AI service, live data feed, or calibrated risk score.
+
+## Remaining verification
+
+- Interactive desktop, laptop, tablet, and mobile browser inspection is not complete.
+- Formal keyboard/screen-reader and WCAG contrast audits are not complete.
+- Browser-specific Plotly 3D/WebGL and PyDeck fallback behavior is not verified by AppTest.
+- AppTest checks navigation and route execution, not visual fidelity or full accessibility.

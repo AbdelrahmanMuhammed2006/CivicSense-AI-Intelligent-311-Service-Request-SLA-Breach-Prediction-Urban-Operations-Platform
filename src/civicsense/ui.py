@@ -4,7 +4,23 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+import pandas as pd
 import streamlit as st
+
+NAVIGATION_GROUPS = (
+    (
+        "COMMAND",
+        ("Executive dashboard", "Complaint explorer", "Risk prioritization queue", "Case investigation"),
+    ),
+    (
+        "PREDICT & EVALUATE",
+        ("Prediction studio", "Batch prediction center", "Model evaluation", "Explainability lab"),
+    ),
+    (
+        "EXPLORE & REPORT",
+        ("Reports center", "Urban intelligence map", "Data quality", "Grounded analytics assistant"),
+    ),
+)
 
 COLORS = {
     "background": "#080D18",
@@ -61,22 +77,36 @@ section[data-testid="stSidebar"] {{
 section[data-testid="stSidebar"] > div {{
   padding-top: 1.25rem;
 }}
-section[data-testid="stSidebar"] [data-testid="stRadio"] label {{
+section[data-testid="stSidebar"] [data-testid="stButton"] > button {{
+  justify-content: flex-start;
+  text-align: left;
   border: 1px solid transparent;
   border-radius: 10px;
-  padding: .42rem .65rem;
+  padding: .38rem .62rem;
   margin: .08rem 0;
   color: var(--cs-muted);
-  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+  background: transparent;
+  transition: transform 160ms ease, background 160ms ease, border-color 160ms ease, color 160ms ease;
 }}
-section[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {{
-  background: linear-gradient(90deg, rgba(53,213,232,.15), rgba(100,139,255,.06));
-  border-color: rgba(53,213,232,.22);
+section[data-testid="stSidebar"] [data-testid="stButton"] > button:hover {{
+  transform: translateX(2px);
+  background: rgba(255,255,255,.045);
+  border-color: var(--cs-border);
   color: var(--cs-text);
 }}
-section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {{
-  background: rgba(255,255,255,.035);
+section[data-testid="stSidebar"] [data-testid="stButton"] > button[kind="primary"],
+section[data-testid="stSidebar"] [data-testid="stButton"] > button[data-testid="stBaseButton-primary"] {{
+  background: linear-gradient(100deg, rgba(53,213,232,.19), rgba(100,139,255,.12));
+  border-color: rgba(53,213,232,.30);
   color: var(--cs-text);
+  box-shadow: inset 2px 0 0 var(--cs-cyan), 0 8px 22px rgba(4,12,25,.16);
+}}
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {{
+  padding: .2rem .15rem 0;
+  color: var(--cs-cyan);
+  font-size: .66rem;
+  font-weight: 700;
+  letter-spacing: .12em;
 }}
 h1, h2, h3 {{
   color: var(--cs-text) !important;
@@ -141,6 +171,7 @@ div[data-testid="stMetricValue"] {{
   background:
     linear-gradient(105deg, rgba(53,213,232,.075), rgba(167,139,250,.035) 56%, transparent),
     var(--cs-elevated);
+  animation: cs-enter 300ms cubic-bezier(.2,.8,.2,1) both;
 }}
 .cs-page-intro::after {{
   content: "";
@@ -211,12 +242,31 @@ div[data-testid="stForm"] {{
   color: var(--cs-text);
   min-height: 42px;
   font-weight: 700;
-  transition: all 160ms ease;
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease, border-color 160ms ease;
 }}
 .stButton > button:hover, .stDownloadButton > button:hover {{
   border-color: rgba(53,213,232,.48);
   background: rgba(53,213,232,.13);
   color: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(53,213,232,.10);
+  transform: translateY(-1px);
+}}
+.stButton > button[kind="primary"],
+.stButton > button[data-testid="stBaseButton-primary"],
+.stDownloadButton > button[kind="primary"],
+.stDownloadButton > button[data-testid="stBaseButton-primary"] {{
+  border-color: rgba(53,213,232,.52);
+  background: linear-gradient(110deg, #17899A, #426DD1 76%, #6258BA);
+  color: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(53,213,232,.12);
+}}
+.stButton > button:focus-visible, .stDownloadButton > button:focus-visible {{
+  outline: 3px solid rgba(53,213,232,.72);
+  outline-offset: 3px;
+}}
+@keyframes cs-enter {{
+  from {{ opacity: 0; transform: translateY(7px); }}
+  to {{ opacity: 1; transform: translateY(0); }}
 }}
 .stDataFrame {{
   border: 1px solid var(--cs-border);
@@ -237,6 +287,7 @@ div[data-testid="stForm"] {{
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }}
 }}
 </style>
@@ -282,6 +333,84 @@ def render_status_strip(items: Iterable[tuple[str, str]]) -> None:
         for label, value in items
     )
     st.markdown(f'<div class="cs-status-strip">{cells}</div>', unsafe_allow_html=True)
+
+
+def build_urban_terrain(
+    records: pd.DataFrame,
+    min_cell_records: int = 8,
+) -> pd.DataFrame:
+    """Aggregate resolved records into coarse NYC area/year cells for a 3D view."""
+    required = {
+        "latitude",
+        "longitude",
+        "created_date",
+        "duration_days",
+        "sla_breach",
+        "borough",
+    }
+    missing = required.difference(records.columns)
+    if missing:
+        raise ValueError(f"Urban terrain is missing required fields: {', '.join(sorted(missing))}")
+    if min_cell_records < 1:
+        raise ValueError("min_cell_records must be positive.")
+
+    frame = records.copy()
+    for column in ("latitude", "longitude", "duration_days", "sla_breach"):
+        frame[column] = pd.to_numeric(frame[column], errors="coerce")
+    frame["created_date"] = pd.to_datetime(frame["created_date"], errors="coerce")
+    frame = frame.dropna(
+        subset=[
+            "latitude",
+            "longitude",
+            "created_date",
+            "duration_days",
+            "sla_breach",
+            "borough",
+        ]
+    )
+    frame = frame.loc[
+        frame["latitude"].between(40.4, 41.0)
+        & frame["longitude"].between(-74.3, -73.6)
+        & (frame["duration_days"] >= 0)
+    ].copy()
+    if frame.empty:
+        return pd.DataFrame(
+            columns=[
+                "borough",
+                "creation_year",
+                "latitude_cell",
+                "longitude_cell",
+                "request_count",
+                "benchmark_rate",
+                "median_resolution_days",
+            ]
+        )
+
+    frame["creation_year"] = frame["created_date"].dt.year
+    frame["latitude_cell"] = frame["latitude"].round(2)
+    frame["longitude_cell"] = frame["longitude"].round(2)
+    terrain = (
+        frame.groupby(
+            ["borough", "creation_year", "latitude_cell", "longitude_cell"],
+            observed=True,
+            dropna=False,
+        )
+        .agg(
+            request_count=("sla_breach", "size"),
+            benchmark_rate=("sla_breach", "mean"),
+            median_resolution_days=("duration_days", "median"),
+        )
+        .reset_index()
+    )
+    terrain = terrain.loc[terrain["request_count"] >= min_cell_records].reset_index(drop=True)
+    terrain["cell_id"] = (
+        terrain["borough"].astype(str)
+        + ":"
+        + terrain["latitude_cell"].astype(str)
+        + ":"
+        + terrain["longitude_cell"].astype(str)
+    )
+    return terrain
 
 
 def risk_badge(category: str) -> str:

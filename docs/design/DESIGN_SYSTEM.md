@@ -52,6 +52,7 @@ CivicSense AI uses a dark-first urban intelligence command aesthetic: graphite/n
 
 - Branded application header
 - Grouped sidebar navigation
+- Distinct primary page-selection controls with a persistent active state and visible keyboard focus
 - Page eyebrow/title/deck
 - KPI signal strip
 - Chart panel
@@ -70,16 +71,19 @@ CivicSense AI uses a dark-first urban intelligence command aesthetic: graphite/n
 
 - Page reveal: 180-260ms
 - Hover: 120-160ms
-- Chart reveal: native Plotly transition only
+- Chart reveal and the optional 3D year scrubber: native Plotly transitions
 - AI state: compact, non-perpetual
 - Respect `prefers-reduced-motion`
+- Motion is decorative or user-controlled; it does not imply live data or model activity
 
 ## Accessibility
 
 - WCAG-oriented contrast
-- Visible keyboard focus
+- Visible keyboard focus on primary and secondary actions
+- Native buttons expose page navigation without radio selection circles
 - Native form labels
 - Meaningful metric/chart text
 - Risk never communicated by color alone
 - Reduced-motion support
 - Avoid precise coordinates in public exports or public UI
+- AppTest verifies route and navigation behavior; a formal WCAG/browser audit remains outstanding
