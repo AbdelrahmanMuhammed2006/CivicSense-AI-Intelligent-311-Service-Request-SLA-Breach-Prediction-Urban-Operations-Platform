@@ -1,19 +1,36 @@
-# Handoff
+# CivicSense AI Handoff
 
-**Project:** CivicSense AI — Idea 03, NYC 311 service-request resolution-risk research prototype.
+## Project
 
-**Current state:** Ten-workspace command center and AI governance changes are pushed. The executed notebook, public/private academic report outputs, project documentation, mobile companion, launchers, and sanitized delivery ZIP are generated and validated; final checkpoint #2 is still pending.
+CivicSense AI is an NYC 311 service-request SLA-breach-risk research platform for Idea 03. The target is a valid resolved closure more than 30 calendar days after request creation; this is a project benchmark, not an official NYC SLA. Open cases are right-censored and are not assigned fabricated labels.
 
-**Core methodology:** The target is resolved closure strictly later than creation + 30 calendar days, not an official NYC SLA. Open requests are right-censored. The saved model is a preprocessing + HistGradientBoosting pipeline with nine creation-time features. Its scores are uncalibrated. SHAP is associational, and no causal operational counterfactual is supported.
+## Final state
 
-**Verified:** 26 pytest tests; Ruff; AppTest for all 10 workspaces/16 routes and key interactions; 8 executed notebook code cells; mobile browser queue and viva search; Windows launcher health endpoint; POSIX shell and Make checks; public report generation; private roster scan; 80-member ZIP CRC/privacy validation.
+- The ten-workspace Streamlit command center, modular prediction/XAI/batch/reporting/assistant package, drift monitor, executed end-to-end notebook, documentation/report suite, offline mobile companion, launchers, and sanitized delivery ZIP are complete.
+- The original saved pipeline remains `Pipeline(ColumnTransformer, HistGradientBoostingClassifier)` with nine creation-time features. It was not retrained or replaced.
+- Two requested public GitHub checkpoints were published: `c8d0fb953403b044f2f3a121789625300566984b` (AI/command center) and `372cc962511abf34ab0a8bb26316d540643cccfb` (final deliverables). Remote `main` matched the latter after the push.
+- The ZIP excludes raw/private roster materials. Public reports and archive were checked for private student names/IDs. The local-only private report remains under ignored `private_submission/`.
 
-**Important files:** `app.py`; `src/civicsense/{predict,drift,assistant,explainability,ui}.py`; `assets/command_center.css`; `models/metadata/{model_metadata,drift_reference,ood_reference_stats}.json`; `notebooks/CivicSense_AI_End_to_End_Pipeline.ipynb`; `scripts/build_delivery.py`; `mobile_web/index.html`; `PROJECT_STATUS.md`; `TASKS.md`.
+## Validation already completed
 
-**Current blocker:** None.
+- `python scripts/build_delivery.py`: 26 tests passed, Ruff passed, AppTest passed for 10 workspaces and 16 routes, archive and privacy checks passed.
+- All eight notebook code cells executed without errors.
+- Mobile JavaScript syntax, queue/filter/search browser interactions, and viva search passed.
+- `pip check`, `sh -n run_app.sh`, and `make -n app` passed.
+- Windows launcher started successfully and its Streamlit health endpoint returned HTTP 200 on fallback port 8502; the launched server was stopped afterward.
 
-**Last pushed checkpoint:** `c8d0fb9` on `origin/main` (AI governance and command center). The final public-safe package is not yet pushed.
+## Important files
 
-**Next exact actions:** Rerun `python scripts/build_delivery.py` after latest status/decision/handoff edits; verify ZIP and public report outputs; commit the final package, including the sanitized ZIP; push checkpoint #2; confirm `origin/main` and clean `git status`; update the release state.
+- `app.py`, `src/civicsense/`, `assets/command_center.css`, `.streamlit/config.toml`: application and AI capabilities.
+- `models/civicsense_pipeline.joblib`, `models/metadata/`: original pipeline and model/reference metadata.
+- `scripts/build_notebook.py`, `notebooks/CivicSense_AI_End_to_End_Pipeline.ipynb`: notebook generator and executed notebook.
+- `scripts/build_delivery.py`: validation, reports, privacy checks, and sanitized ZIP generation.
+- `mobile_web/index.html`: offline mobile companion.
+- `docs/`: methodology, governance, provenance, viva, report, and architecture documents.
+- `PROJECT_STATUS.md`, `TASKS.md`, `ROADMAP.md`, `DECISIONS.md`, `CHANGELOG.md`, `KNOWN_ISSUES.md`: project-control records.
 
-**Do not repeat:** Do not download the full NYC dataset; do not label unresolved requests negative; do not use `due_date` as the resolution SLA; do not retrain/replace the saved model without a separate evaluation; do not publish private roster data or raw records; do not claim calibration, citywide representativeness, causality, official SLA status, hosted deployment, or generative AI.
+## Next actions / do not repeat
+
+- No implementation, testing, packaging, or requested GitHub publication work remains.
+- Do not retrain the saved model, reinterpret its scores as calibrated probabilities, present the 30-day project benchmark as an official SLA, claim causal SHAP effects, or treat action counterfactuals as estimated impact.
+- Physical-device testing, formal accessibility validation, independent production/security review, and future-period validation remain future limitations only.

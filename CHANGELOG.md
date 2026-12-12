@@ -8,7 +8,8 @@
 - Added a standalone offline mobile companion with a frozen anonymized real open-case sample, live review-threshold control, benchmark simulator, viva flashcards, rubric, and architecture explorer.
 - Added Windows/POSIX launchers and Make targets; expanded the delivery build to generate redacted public HTML/PDF reports, a local private report, and a CRC- and privacy-checked 80-member sanitized ZIP.
 - Verified 26 pytest cases, Ruff, all 10 workspaces/16 content routes, report interactions, assistant behavior, notebook execution, and mobile queue/viva interactions.
-- Published the AI and command-center milestone as `c8d0fb9` on `origin/main`; final documentation and sanitized archive are pending the final release push.
+- Published the AI and command-center milestone as `c8d0fb9` and the complete public-safe delivery as `372cc962511abf34ab0a8bb26316d540643cccfb` on `origin/main`; remote `main` matched the final package commit.
+- Added a metadata-only completion record and regenerated the public ZIP after confirming both requested GitHub checkpoints.
 
 ## 2026-12-12
 - Replaced the sidebar radio with grouped, numbered native page buttons, a distinct active state, visible focus, and gradient primary actions; removed the radio selection circles.

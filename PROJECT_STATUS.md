@@ -2,9 +2,9 @@
 
 **Objective:** Deliver CivicSense AI, a reproducible NYC 311 service-request resolution-risk research prototype aligned with Idea 03.
 
-**Current phase:** Final QA and release
-**Current milestone:** Ten-workspace command center and AI governance checkpoint published; final academic/mobile package is assembled
-**Current task:** Final rebuild/verification, then publish the complete public-safe release
+**Current phase:** Complete — final public-safe release published
+**Current milestone:** AI/command-center checkpoint and final academic/mobile package are on `origin/main`
+**Current task:** No remaining implementation or release task
 
 ## Completed work
 
@@ -28,17 +28,15 @@
 - Mobile companion: Node syntax check and browser checks for the queue, threshold/review behavior, and viva search passed; it has no external runtime dependencies.
 - Dependency consistency: `pip check` found no broken requirements.
 - Generated outputs: public guide PDF 11 pages, public academic report PDF 4 pages, local private report PDF 7 pages.
+- GitHub: phase 1 `c8d0fb9` and final package `372cc962511abf34ab0a8bb26316d540643cccfb` were pushed; remote `main` matched the local final package commit.
 
 ## In progress
 
-- Rebuild the final ZIP/reports after the latest handoff and management-file updates.
-- Commit the remaining public-safe materials, publish GitHub checkpoint #2, and verify remote `main` and clean status.
+- None.
 
 ## Remaining work
 
-1. Run the final release builder and confirm the archive manifest/privacy checks after the latest documentation changes.
-2. Commit/push the final docs, executed notebook, mobile companion, launchers, generated public reports, and sanitized ZIP.
-3. Record the final remote checkpoint and working-tree state in this file and `HANDOFF.md`.
+- No remaining work for the requested deliverable. Optional physical-device/accessibility review and independent operational validation are recorded as future limitations, not blockers.
 
 ## Blocked work and user action
 
@@ -55,13 +53,11 @@
 ## Git and checkpoint state
 
 - **Branch:** `main`.
-- **Last successful checkpoint:** `c8d0fb9` — AI governance and command-center implementation, pushed to `origin/main`.
-- **Git status:** The verified v2 implementation is pushed; final documentation, reports, mobile/launcher deliverables, and sanitized ZIP remain to be published in checkpoint #2.
+- **Final release checkpoint:** `372cc962511abf34ab0a8bb26316d540643cccfb`, confirmed on `origin/main`.
+- **Previous checkpoint:** `c8d0fb953403b044f2f3a121789625300566984b`, the AI governance and command-center milestone.
+- **Git status:** The release was verified clean after checkpoint #2; the final project-state note and refreshed archive are the only closeout changes.
 - Private roster materials and raw data are excluded from public artifacts and the archive.
 
-## Next exact actions
+## Last successful checkpoint
 
-1. Run `python scripts/build_delivery.py` after the latest documentation edits.
-2. Verify the ZIP and generated reports; run `git diff --check`.
-3. Commit and push the final public-safe package as checkpoint #2.
-4. Confirm remote `main` and the final clean Git state; update the handoff record.
+`372cc962511abf34ab0a8bb26316d540643cccfb` on `origin/main`.
