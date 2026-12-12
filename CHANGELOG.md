@@ -21,3 +21,4 @@
 - Added a dark-first CivicSense UI shell, shared status/page components, themed Plotly charts, and a PyDeck map.
 - Retrained the chronological HGB pipeline and added measured Brier/ECE/reliability diagnostics plus named multivariate EDA evidence.
 - Published the enhanced application and consolidated guide in commit `9dd8dac1833dbd1b2344acd68e2c4578c5a66fa5`; updated the handoff and release status.
+- Published the master transformation in `300e48208c7659e1bb5aa8f5756cfd29bc8eb9f3`: dark-first CivicSense shell, PyDeck map, calibration diagnostics, expanded EDA, implementation/academic/design audits, and visual QA report.

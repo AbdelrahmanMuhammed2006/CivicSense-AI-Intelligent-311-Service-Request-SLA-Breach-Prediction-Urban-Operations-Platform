@@ -8,11 +8,11 @@
 
 **Important files:** `README.md`, `docs/CivicSense_AI_Complete_Guide.md`, `PROJECT_STATUS.md`, `TASKS.md`, `src/civicsense/assistant.py`, `src/civicsense/reporting.py`, `app.py`, `scripts/build_delivery.py`, `models/civicsense_pipeline.joblib`, `reports/generated/`.
 
-**Current deliverables:** One complete public guide in Markdown and a generated nine-page PDF under `docs/`; a private academic report/team information under ignored `private_submission/`; and root-level `CivicSense_AI_Final_Delivery.zip`. Raw data, virtual environment, Git metadata, and secrets are excluded from the ZIP.
+**Current deliverables:** One complete public guide in Markdown and an 11-page PDF under `docs/`; internal implementation audit/design documents under `docs/audit/` and `docs/design/`; a private academic report/team information under ignored `private_submission/`; and root-level `CivicSense_AI_Final_Delivery.zip`. Raw data, virtual environment, Git metadata, audit/design docs, and secrets are excluded from the public ZIP.
 
 **Current blocker:** None.
 
-**Latest stable checkpoint:** `9dd8dac1833dbd1b2344acd68e2c4578c5a66fa5` is pushed to `origin/main`.
+**Latest stable checkpoint:** `300e48208c7659e1bb5aa8f5756cfd29bc8eb9f3` is pushed to `origin/main`.
 
 **Next exact actions:** None for the requested enhancement. Follow `docs/CivicSense_AI_Complete_Guide.md` to install, acquire a fresh sample, train, and run locally. Hosting remains deferred.
 

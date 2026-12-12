@@ -3,7 +3,7 @@
 **Objective:** Deliver CivicSense AI, a reproducible NYC 311 service-request resolution-risk research prototype aligned with Idea 03.
 
 **Current phase:** Delivery
-**Current milestone:** Enhanced release published
+**Current milestone:** Master transformation published
 **Current task:** None; requested project enhancements are complete.
 
 ## Progress
@@ -23,7 +23,7 @@
 - **Verified:** Retrained the HGB pipeline; HGB remains selected with test AP 0.6009, ROC AUC 0.9592, precision 0.5278, recall 0.5544, and F1 0.5408.
 - **Verified:** Added measured Brier/ECE/reliability diagnostics and named univariate/bivariate/multivariate EDA summaries without enabling calibration.
 - **Verified:** Added a reusable dark-first CivicSense shell, shared page/status components, themed Plotly charts, and PyDeck geospatial rendering.
-- **Verified:** Feature commit `9dd8dac1833dbd1b2344acd68e2c4578c5a66fa5` was pushed to `origin/main`.
+- **Verified:** Master transformation commit `300e48208c7659e1bb5aa8f5756cfd29bc8eb9f3` was pushed to `origin/main`.
 - **Verified:** Temporary local Streamlit server returned HTTP 200 `ok` and was stopped.
 - **Verified:** Public-safe source, model, PDFs, and the Reports Center update are committed and pushed to the configured repository.
 - **Verified:** Student IDs, raw data, private report, and local ZIP remain outside the public Git tree.
@@ -47,7 +47,7 @@
 ## Release state
 
 - **Tests:** 18 tests passed; Ruff passed; all 12 AppTest routes passed. Reports Center filter/download controls and grounded assistant queries passed end-to-end; the consolidated guide PDF and ZIP integrity/privacy checks passed.
-- **Git:** Enhanced release is committed and pushed on `main`. Private report materials and local ZIP remain excluded from Git.
-- **Last successful checkpoint:** `9dd8dac1833dbd1b2344acd68e2c4578c5a66fa5` on `origin/main`.
+- **Git:** Master transformation is committed and pushed on `main`. Private report materials and local ZIP remain excluded from Git.
+- **Last successful checkpoint:** `300e48208c7659e1bb5aa8f5756cfd29bc8eb9f3` on `origin/main`.
 - **Current risk:** Medium for any real-world operational use because the sample is non-random, scores are uncalibrated, and the 30-day target is not an official SLA.
 - **Next exact actions:** None required. Launch locally with the commands in the unified guide; hosting is deferred unless separately authorized.
