@@ -41,3 +41,10 @@
 - **Alternatives considered:** Optional hosted provider integration and RAG. Deferred because no API authorization or source index is available.
 - **Consequences:** The assistant handles a bounded set of questions and clearly does not claim generative reasoning.
 - **Date:** 2026-12-12.
+
+## D-007 — Export filtered reports as aggregates only
+- **Decision:** The Reports Center exports filtered summary and group-level counts/rates in PDF and CSV; it does not export request-level identifiers, addresses, or coordinates.
+- **Reason:** The report is for portfolio-level operational review and should minimize exposure of case-level data.
+- **Alternatives considered:** Reuse the complaint explorer's case-level export; rejected because it expands disclosure without adding value to the requested report summary.
+- **Consequences:** Reports can be audited against their date/borough/category filters, but users needing individual case details must use the separate source-data views in the local-only application.
+- **Date:** 2026-12-12.

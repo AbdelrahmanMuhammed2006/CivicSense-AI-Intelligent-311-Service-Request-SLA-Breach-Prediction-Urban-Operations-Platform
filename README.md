@@ -24,6 +24,7 @@ The ingestion command downloads a bounded, reproducible sample from the official
 ## Project structure
 
 - `src/civicsense/`: data acquisition, cleaning, target construction, modeling, evaluation, prediction, and explanations.
+- `src/civicsense/reporting.py`: filtered aggregate summaries and privacy-limited PDF/CSV reports.
 - `app.py`: Streamlit operations dashboard, explorer, risk queue, prediction form, evaluation, and data-quality views.
 - `tests/`: focused data, leakage, temporal split, and model tests.
 - `docs/`: data provenance and methodology.

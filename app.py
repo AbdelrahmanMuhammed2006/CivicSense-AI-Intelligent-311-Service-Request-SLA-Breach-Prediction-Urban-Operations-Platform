@@ -15,6 +15,11 @@ from civicsense.config import MODEL_DIR, REPORT_DIR, TARGET_THRESHOLD_DAYS
 from civicsense.data import build_training_data, clean_records, data_quality_summary
 from civicsense.explainability import global_shap_importance, local_shap_reasons, shap_explanations
 from civicsense.predict import load_model, predict_requests
+from civicsense.reporting import (
+    aggregate_report_csv,
+    generate_report_pdf,
+    summarize_filtered_requests,
+)
 
 DATA_PATH = Path(__file__).resolve().parent / "data" / "raw" / "nyc_311_sample.csv"
 METRICS_PATH = REPORT_DIR / "model_metrics.json"
@@ -72,6 +77,7 @@ page = st.sidebar.radio(
         "Prediction studio",
         "Batch prediction center",
         "Model evaluation",
+        "Reports center",
         "Explainability lab",
         "Urban intelligence map",
         "Data quality",
@@ -444,6 +450,98 @@ elif page == "Model evaluation":
             "Scores are uncalibrated. The final test partition was held out from candidate selection; "
             "review false negatives and false positives before operational interpretation."
         )
+
+elif page == "Reports center":
+    st.write(
+        "Generate an on-demand summary from the loaded sample. Filters affect the aggregate "
+        "counts and rates; exports do not contain request IDs, addresses, or coordinates."
+    )
+    created_dates = records["created_date"].dropna()
+    if created_dates.empty:
+        st.info("No valid creation dates are available for a filtered report.")
+    else:
+        minimum_date = created_dates.min().date()
+        maximum_date = created_dates.max().date()
+        filter_columns = st.columns(3)
+        date_range = filter_columns[0].date_input(
+            "Creation date range",
+            value=(minimum_date, maximum_date),
+            min_value=minimum_date,
+            max_value=maximum_date,
+            key="report_date_range",
+        )
+        borough_options = ["All"] + sorted(
+            records["borough"].dropna().astype(str).unique().tolist()
+        )
+        category_options = ["All"] + sorted(
+            records["complaint_type"].dropna().astype(str).unique().tolist()
+        )
+        selected_borough = filter_columns[1].selectbox(
+            "Borough", borough_options, key="report_borough"
+        )
+        selected_category = filter_columns[2].selectbox(
+            "Complaint type", category_options, key="report_complaint_type"
+        )
+        if not isinstance(date_range, (tuple, list)) or len(date_range) != 2:
+            st.info("Select both a start and end date to generate the report.")
+        else:
+            report, borough_breakdown, category_breakdown = summarize_filtered_requests(
+                records,
+                start_date=date_range[0],
+                end_date=date_range[1],
+                borough=selected_borough,
+                complaint_type=selected_category,
+            )
+            metrics_columns = st.columns(5)
+            metrics_columns[0].metric("Matching requests", f"{report['request_count']:,}")
+            metrics_columns[1].metric("Resolved outcomes", f"{report['resolved_count']:,}")
+            metrics_columns[2].metric(
+                "Outcome unknown", f"{report['outcome_unknown_count']:,}"
+            )
+            metrics_columns[3].metric(
+                "Invalid outcomes excluded", f"{report['invalid_outcome_count']:,}"
+            )
+            rate_label = (
+                f"{report['benchmark_rate']:.1%}"
+                if report["benchmark_rate"] is not None
+                else "N/A"
+            )
+            metrics_columns[4].metric("Research benchmark rate", rate_label)
+            st.subheader("Borough aggregates")
+            st.dataframe(borough_breakdown, hide_index=True, width="stretch")
+            st.subheader("Complaint-type aggregates")
+            st.dataframe(category_breakdown.head(25), hide_index=True, width="stretch")
+
+            model_metrics = (
+                json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+                if METRICS_PATH.exists()
+                else None
+            )
+            pdf_report = generate_report_pdf(
+                report, borough_breakdown, category_breakdown, model_metrics
+            )
+            csv_report = aggregate_report_csv(
+                report, borough_breakdown, category_breakdown
+            )
+            download_columns = st.columns(2)
+            download_columns[0].download_button(
+                "Download filtered PDF report",
+                data=pdf_report,
+                file_name="civicsense_filtered_portfolio_report.pdf",
+                mime="application/pdf",
+                key="download_filtered_report_pdf",
+            )
+            download_columns[1].download_button(
+                "Download aggregate CSV",
+                data=csv_report,
+                file_name="civicsense_filtered_aggregates.csv",
+                mime="text/csv",
+                key="download_filtered_report_csv",
+            )
+            st.caption(
+                "Rates describe this capped sample and the 30-calendar-day research benchmark. "
+                "The saved model metrics in the PDF are overall held-out results, not filtered metrics."
+            )
 
 elif page == "Explainability lab":
     st.write(

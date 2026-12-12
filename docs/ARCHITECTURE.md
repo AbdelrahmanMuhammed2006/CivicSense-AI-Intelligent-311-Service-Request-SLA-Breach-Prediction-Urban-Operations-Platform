@@ -21,6 +21,7 @@ flowchart LR
     N --> P[Model evaluation and data quality]
     N --> Q[Permutation-SHAP global/local reason codes]
     N --> R[Bounded NYC map and deterministic local analytics]
+    N --> S[Filtered aggregate PDF and CSV reports]
 ```
 
 ## Acquisition and outcome-label flow
@@ -57,7 +58,7 @@ flowchart LR
 
 ## User navigation
 
-The Streamlit sidebar provides the Executive Dashboard, Complaint Explorer, Risk Prioritization Queue, Case Investigation, Prediction Studio, Batch Prediction Center, Model Evaluation, Explainability Lab, Urban Intelligence Map, Data Quality, and Grounded Analytics Assistant.
+The Streamlit sidebar provides the Executive Dashboard, Complaint Explorer, Risk Prioritization Queue, Case Investigation, Prediction Studio, Batch Prediction Center, Model Evaluation, Reports Center, Explainability Lab, Urban Intelligence Map, Data Quality, and Grounded Analytics Assistant.
 
 ## Agent and AI boundary
 

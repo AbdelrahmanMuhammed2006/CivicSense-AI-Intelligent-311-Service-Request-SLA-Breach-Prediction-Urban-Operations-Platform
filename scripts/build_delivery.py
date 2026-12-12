@@ -11,6 +11,7 @@ import sys
 import xml.etree.ElementTree as ET
 import zipfile
 import zlib
+from datetime import date
 from importlib import metadata
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -378,6 +379,31 @@ def run_quality_checks() -> dict:
                 f"Streamlit page {page_name!r} failed: {app_test.exception[0].message}"
             )
 
+    if "Reports center" not in page_names:
+        raise RuntimeError("The Reports Center page is missing from Streamlit navigation.")
+    app_test.sidebar.radio[0].set_value("Reports center")
+    app_test.run()
+    if app_test.exception:
+        raise RuntimeError(
+            f"Reports Center startup failed: {app_test.exception[0].message}"
+        )
+    initial_range = app_test.date_input[0].value
+    initial_count = app_test.metric[0].value
+    report_start = max(initial_range[0], date(2024, 1, 1))
+    report_end = min(initial_range[1], date(2024, 12, 31))
+    if report_start > report_end:
+        raise RuntimeError("The real sample has no available dates for the report filter smoke test.")
+    app_test.date_input[0].set_value((report_start, report_end))
+    app_test.run()
+    if app_test.exception:
+        raise RuntimeError(
+            f"Reports Center filter interaction failed: {app_test.exception[0].message}"
+        )
+    if app_test.metric[0].value == initial_count:
+        raise RuntimeError("Reports Center date filtering did not change the matching request count.")
+    if len(app_test.get("download_button")) != 2:
+        raise RuntimeError("Reports Center must expose both PDF and aggregate CSV downloads.")
+
     suites = ET.parse(TEST_XML).getroot().findall(".//testsuite")
     counts = {
         name: sum(int(suite.attrib.get(name, "0")) for suite in suites)
@@ -388,6 +414,10 @@ def run_quality_checks() -> dict:
         "pytest": counts,
         "ruff": "passed",
         "streamlit_pages": {"count": len(page_names), "names": page_names, "status": "passed"},
+        "reports_center_interaction": {
+            "date_filter": "passed",
+            "download_controls": "PDF and aggregate CSV available",
+        },
     }
     QUALITY_REPORT.write_text(json.dumps(quality, indent=2), encoding="utf-8")
     return quality
@@ -579,10 +609,10 @@ def add_public_report(
     story.append(Paragraph("Application and reproducibility", STYLE["SectionHeading"]))
     story.append(
         safe_paragraph(
-            "The Streamlit app has 11 data/model-backed pages: Executive dashboard, Complaint "
+            "The Streamlit app has 12 data/model-backed pages: Executive dashboard, Complaint "
             "explorer, Risk prioritization queue, Case investigation, Prediction studio, Batch "
-            "prediction center, Model evaluation, Explainability lab, Urban intelligence map, "
-            "Data quality, and Grounded analytics assistant. The assistant uses explicit local "
+            "prediction center, Model evaluation, Reports center, Explainability lab, Urban "
+            "intelligence map, Data quality, and Grounded analytics assistant. The assistant uses explicit local "
             "calculations only; no hosted LLM or paid API is configured. The app is designed for "
             "local execution, and no hosted deployment is claimed."
         )
@@ -626,7 +656,7 @@ def add_code_explanation(story: list, quality: dict) -> None:
     story.append(Paragraph("Project structure", STYLE["SectionHeading"]))
     modules = [
         ["File or directory", "Responsibility"],
-        ["app.py", "11-page Streamlit interface; connects real sample data, saved predictions, explanations, export, and local analytics."],
+        ["app.py", "12-page Streamlit interface; connects real sample data, saved predictions, explanations, export, and local analytics."],
         ["src/civicsense/config.py", "Shared paths, feature schema, source columns, and explicit forbidden-feature contract."],
         ["src/civicsense/ingest.py", "Bounded official Socrata queries, selected fields, local raw CSV, and retrieval manifest."],
         ["src/civicsense/data.py", "Date parsing, duplicate and quality checks, right-censoring, 30-day labels, safe intake-time features."],
@@ -634,6 +664,7 @@ def add_code_explanation(story: list, quality: dict) -> None:
         ["src/civicsense/predict.py", "Loads the fitted pipeline and returns scores, risk categories, and limitations."],
         ["src/civicsense/explainability.py", "Model-aligned permutation SHAP, category encoding adapter, global importance, and local reason codes."],
         ["src/civicsense/batch.py", "CSV schema validation, bounded in-memory scoring, and privacy-limited export."],
+        ["src/civicsense/reporting.py", "Inclusive date and category filters, aggregate-only CSV serialization, and in-memory PDF reports."],
         ["scripts/run_eda.py", "Recomputes measured sample quality, findings, and interactive EDA figures."],
         ["scripts/run_shap_report.py", "Loads the saved model and generates global/local SHAP evidence from real sample rows."],
         ["scripts/build_delivery.py", "Runs tests, Ruff, and Streamlit route smoke checks; generates PDFs and validates a local ZIP."],
@@ -731,6 +762,7 @@ def add_testing_report(story: list, quality: dict, metrics: dict) -> None:
         ["Pytest", f"{test['passed']} passed; {test['failures']} failed; {test['skipped']} skipped", "JUnit XML generated by this build"],
         ["Ruff", quality["ruff"], "Full project check"],
         ["Streamlit routes", f"{quality['streamlit_pages']['count']} passed", "AppTest startup and navigation across all configured pages"],
+        ["Reports Center", "Date filter and exports available", "AppTest confirms the filtered matching count changes and both download controls render"],
         ["Model artifact", "Reloadable pipeline", "Unit test checks identical scores after serialization and reload"],
         ["SHAP", "Executed on real sample", "Finite aligned attributions and current summary artifact"],
     ]
@@ -741,6 +773,7 @@ def add_testing_report(story: list, quality: dict, metrics: dict) -> None:
         "Temporal tests cover chronological boundaries and ensure identical creation timestamps cannot cross outer partitions or CV folds.",
         "Model tests cover preprocessing, unseen categories, valid bounded scores, serialization/reload consistency, and prediction output.",
         "Batch tests cover required columns, invalid rows, size limits, and privacy-limited output.",
+        "Reporting tests cover inclusive date filters, right-censored outcomes, aggregate-only CSV fields, and generated PDF integrity.",
         "Explainability tests cover supported global/local SHAP output, finite values, and feature alignment.",
     ]:
         story.append(safe_paragraph(f"- {item}"))
@@ -758,8 +791,9 @@ def add_testing_report(story: list, quality: dict, metrics: dict) -> None:
     story.append(
         safe_paragraph(
             "The automated route smoke test checks app startup and each page using Streamlit AppTest. "
-            "It is not a full browser, accessibility, load, or security assessment. No production "
-            "deployment has been performed."
+            "The Reports Center date filter changed the matched request count and exposed both "
+            "downloads. This is not a full browser, accessibility, load, or security assessment. "
+            "No production deployment has been performed."
         )
     )
 
@@ -777,6 +811,7 @@ def add_compliance_report(story: list, metadata: dict, quality: dict, eda: dict,
         ["Metrics, error analysis, calibration", "Verified: accuracy, precision, recall, F1, ROC AUC, AP, confusion matrix, FP/FN; scores labeled uncalibrated.", "No probability calibration deployed."],
         ["Global/local explainability", f"Verified: real permutation SHAP on {shap['explained_rows']} sample rows with local reasons.", "SHAP is not causal and subgroup bias remains a concern."],
         ["Working Streamlit application", f"Verified: {quality['streamlit_pages']['count']} routes start and run in AppTest.", "Local-only; no authentication, hosting, or browser-level audit."],
+        ["Filtered aggregate reporting", "Verified: report tests and AppTest date-filter interaction; aggregate PDF/CSV controls render.", "No real-browser download/accessibility test."],
         ["Testing and documentation", "Verified: pytest, Ruff, setup, user, architecture, methodology, data dictionary, references, and handoff.", "No separate SRS or additional rubric was supplied."],
         ["Agentic AI / RAG / hosted LLM", "Not implemented: assistant is deterministic and grounded in local calculations.", "No model provider, paid API, retrieval index, or multi-agent orchestration."],
         ["Deployment and monitoring", "Not implemented: documented as out of scope for this local deliverable.", "No hosted URL, database, authentication, or scheduled drift monitoring."],

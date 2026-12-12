@@ -32,6 +32,7 @@ To re-download after reviewing the generated sample and manifest, use `python -m
 - **Prediction studio:** submit creation-time category and calendar inputs to the fitted pipeline.
 - **Batch prediction center:** validate a CSV (20 MiB and 100,000-row cap), fill omitted categorical inputs as Unknown, score in memory, and export a privacy-limited CSV.
 - **Model evaluation:** review validation comparisons, the held-out temporal test metrics, confusion matrix, and ROC/precision-recall plots.
+- **Reports center:** filter the loaded sample by creation date, borough, and complaint type; preview aggregate counts/rates and download a PDF or aggregate-only CSV. CSV includes the selected filters and group summaries, not request-level data, IDs, addresses, or coordinates. Groups with zero resolved outcomes show no benchmark rate.
 - **Explainability lab:** calculate global permutation-SHAP importance on a sample of actual requests.
 - **Urban intelligence map:** view NYC sample locations rounded to three decimal places; records outside NYC coordinate bounds are excluded.
 - **Data quality:** inspect observed missingness, duplicates, types, rare categories, date validity, and IQR outliers.
