@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07111d">
+  <meta name="description" content="Offline CivicSense AI viva, benchmark, and model-governance companion.">
+  <title>CivicSense AI | Field Companion</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111d;
+      --panel: #101d2d;
+      --panel-2: #15263a;
+      --line: #28415a;
+      --text: #f2f7fc;
+      --muted: #a9bacb;
+      --cyan: #00e3ca;
+      --blue: #70b7ff;
+      --amber: #ffbd52;
+      --red: #ff6684;
+      --green: #64e6a8;
+      --radius: 16px;
+      font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 90% 0, #123b4c 0, transparent 34rem),
+        radial-gradient(ellipse at 0 70%, #1a2043 0, transparent 34rem),
+        var(--bg);
+    }
+    button, input, select { font: inherit; }
+    button, select, input[type="search"] {
+      min-height: 44px;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: .65rem .8rem;
+    }
+    button { cursor: pointer; font-weight: 700; }
+    button:hover, button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+    a { color: var(--cyan); }
+    .shell { max-width: 760px; margin: auto; padding: 1rem 1rem 6rem; }
+    .topline { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+    .brand { display: flex; align-items: center; gap: .7rem; }
+    .mark {
+      width: 42px; height: 42px; display: grid; place-items: center; flex: 0 0 42px;
+      border: 1px solid #287d82; border-radius: 13px; color: var(--cyan);
+      background: linear-gradient(145deg, #163e4d, #17253f); font-weight: 900;
+    }
+    h1 { font-size: 1.26rem; margin: 0; letter-spacing: -.025em; }
+    .subtitle, .muted, .fine { color: var(--muted); }
+    .subtitle { margin: .1rem 0 0; font-size: .79rem; }
+    .offline {
+      flex: 0 0 auto; border: 1px solid #26765d; color: var(--green); border-radius: 999px;
+      padding: .3rem .55rem; font-size: .7rem; font-weight: 800; letter-spacing: .04em;
+    }
+    .hero {
+      margin: 1.1rem 0 .9rem; padding: 1.05rem; border: 1px solid #27616b;
+      border-radius: var(--radius); background: linear-gradient(120deg, #102d3a, #111e32 72%);
+    }
+    .eyebrow { color: var(--cyan); font-size: .7rem; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
+    .hero h2 { margin: .22rem 0 .35rem; font-size: 1.38rem; line-height: 1.2; }
+    .hero p { margin: .3rem 0 0; color: var(--muted); }
+    .notice {
+      border-left: 3px solid var(--amber); border-radius: 8px; padding: .65rem .8rem;
+      background: #302719; color: #ffe4b2; font-size: .84rem;
+    }
+    .nav {
+      position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: repeat(5, 1fr);
+      gap: .35rem; margin: .8rem 0 1rem; padding: .45rem;
+      border: 1px solid var(--line); border-radius: 14px; background: #0b1725f2;
+      backdrop-filter: blur(12px);
+    }
+    .nav button { min-height: 42px; padding: .4rem .2rem; background: transparent; border-color: transparent; font-size: .7rem; }
+    .nav button[aria-current="page"] { color: #051514; background: var(--cyan); }
+    main { min-height: 60vh; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .card {
+      margin: .7rem 0; padding: 1rem; border: 1px solid var(--line);
+      border-radius: var(--radius); background: linear-gradient(145deg, #122137, #0d1928);
+    }
+    .card h2 { margin: 0 0 .65rem; font-size: 1.08rem; }
+    .card h3 { margin: .15rem 0 .55rem; font-size: .96rem; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+    .field { display: grid; gap: .35rem; margin: .55rem 0; }
+    .field label { color: var(--muted); font-size: .82rem; font-weight: 700; }
+    .range-row { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: center; }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); min-height: 34px; }
+    output, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .value { color: var(--cyan); font-size: 1.05rem; font-weight: 800; }
+    .metric {
+      padding: .8rem; border: 1px solid var(--line); border-radius: 12px; background: #091522;
+    }
+    .metric span { display: block; color: var(--muted); font-size: .73rem; text-transform: uppercase; letter-spacing: .05em; }
+    .metric strong { display: block; margin-top: .18rem; font-size: 1.13rem; }
+    .score-track { height: 9px; overflow: hidden; margin: .55rem 0; border-radius: 99px; background: #25364a; }
+    .score-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--green), var(--amber), var(--red)); }
+    .split { display: flex; justify-content: space-between; gap: .7rem; align-items: center; }
+    .badge { display: inline-flex; border: 1px solid var(--line); border-radius: 99px; padding: .18rem .55rem; font-size: .72rem; font-weight: 800; }
+    .badge.high { color: var(--red); border-color: #853b50; }
+    .badge.standard { color: var(--green); border-color: #27765d; }
+    .queue-item { display: grid; gap: .35rem; margin: .55rem 0; padding: .75rem; border-radius: 12px; background: #0b1725; border: 1px solid var(--line); }
+    .queue-item p { margin: 0; color: var(--muted); font-size: .8rem; }
+    .button-row { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .75rem; }
+    .primary { color: #071a19; background: var(--cyan); border-color: var(--cyan); }
+    .secondary { background: #15263a; }
+    .question { font-size: 1.12rem; font-weight: 800; line-height: 1.35; }
+    .answer { margin-top: .7rem; padding: .75rem; border-radius: 11px; background: #0a1724; border: 1px solid var(--line); }
+    .answer[hidden] { display: none; }
+    .progress { color: var(--muted); font-size: .78rem; }
+    .flash-rating button { flex: 1; }
+    .rubric-item, details {
+      margin: .55rem 0; border: 1px solid var(--line); border-radius: 12px; background: #0b1725;
+    }
+    .rubric-item { padding: .7rem .8rem; }
+    .rubric-item strong { display: block; color: var(--cyan); }
+    details summary { padding: .75rem; cursor: pointer; font-weight: 800; }
+    details p { margin: 0; padding: 0 .75rem .8rem; color: var(--muted); }
+    .footer { margin-top: 1.2rem; color: var(--muted); text-align: center; font-size: .72rem; }
+    @media (max-width: 430px) {
+      .shell { padding-inline: .75rem; }
+      .grid { gap: .45rem; }
+      .metric { padding: .65rem; }
+      .nav { gap: .15rem; }
+      .nav button { font-size: .63rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="topline">
+        <div class="brand">
+          <div class="mark" aria-hidden="true">CS</div>
+          <div><h1>CivicSense AI</h1><p class="subtitle">NYC 311 · Field companion</p></div>
+        </div>
+        <span class="offline">OFFLINE READY</span>
+      </div>
+      <div class="hero">
+        <div class="eyebrow">Idea 03 · Smart Cities &amp; Mobility</div>
+        <h2>Understand the score.<br>Keep a human in the loop.</h2>
+        <p>Practice the 30-day benchmark, inspect a real anonymized sample queue, and prepare for the viva.</p>
+      </div>
+      <p class="notice"><strong>Research guardrail:</strong> 30 days is not an official NYC SLA. The saved model score is uncalibrated, SHAP is associative rather than causal, and this tool never dispatches a crew.</p>
+    </header>
+
+    <nav class="nav" aria-label="Companion sections">
+      <button type="button" data-screen="simulator" aria-current="page">Simulator</button>
+      <button type="button" data-screen="queue">Queue</button>
+      <button type="button" data-screen="viva">Viva</button>
+      <button type="button" data-screen="rubric">Rubric</button>
+      <button type="button" data-screen="architecture">Architecture</button>
+    </nav>
+
+    <main>
+      <section id="simulator" class="screen active" aria-labelledby="sim-title">
+        <div class="card">
+          <h2 id="sim-title">Risk and benchmark simulator</h2>
+          <p class="muted">Choose an anonymized open-case example scored by the saved pipeline, then adjust the analyst review threshold. The score is a ranking signal, not a breach probability.</p>
+          <div class="field">
+            <label for="case-select">Real open-case sample</label>
+            <select id="case-select"></select>
+          </div>
+          <div class="grid">
+            <div class="metric"><span>Model score (uncalibrated)</span><strong id="model-score" class="mono">—</strong></div>
+            <div class="metric"><span>Review decision</span><strong id="review-decision">—</strong></div>
+          </div>
+          <div class="score-track" role="img" aria-label="Uncalibrated model score scale"><div id="score-fill" class="score-fill" style="width:0%"></div></div>
+          <div class="field">
+            <label for="review-threshold">Analyst review threshold (score)</label>
+            <div class="range-row"><input id="review-threshold" type="range" min="0.05" max="0.95" step="0.01" value="0.30"><output id="threshold-value" class="value mono">0.30</output></div>
+          </div>
+          <div class="notice">Changing this threshold changes which sample rows are flagged for review; it does not retrain the model, calibrate the score, or alter the case outcome.</div>
+        </div>
+        <div class="card">
+          <h3>30-day research benchmark</h3>
+          <p class="muted">This second control is a target-definition exercise using an observed duration. Open cases have no known duration and cannot be labeled.</p>
+          <div class="field">
+            <label for="elapsed-days">Observed resolved duration</label>
+            <div class="range-row"><input id="elapsed-days" type="range" min="0" max="90" value="30"><output id="elapsed-value" class="value mono">30 days</output></div>
+          </div>
+          <div class="grid">
+            <div class="metric"><span>Target rule</span><strong>Strictly &gt; 30 days</strong></div>
+            <div class="metric"><span>Benchmark label</span><strong id="target-label">Not breach</strong></div>
+          </div>
+          <p class="fine">This slider illustrates the research label only; it is not an official deadline or a prediction of an unresolved ticket.</p>
+        </div>
+      </section>
+
+      <section id="queue" class="screen" aria-labelledby="queue-title">
+        <div class="card">
+          <h2 id="queue-title">Anonymized triage sample</h2>
+          <p class="muted">These are real sample rows that were open when the local dataset was acquired, scored by the saved pipeline before this page was packaged. Identifiers, exact locations, and dates are omitted. Their outcomes remain unknown.</p>
+          <div class="grid">
+            <div class="field"><label for="borough-filter">Borough</label><select id="borough-filter"><option>All boroughs</option></select></div>
+            <div class="field"><label for="queue-threshold">Minimum score</label><select id="queue-threshold"><option value="0">All scores</option><option value="0.05">0.05</option><option value="0.10">0.10</option><option value="0.30">0.30</option></select></div>
+          </div>
+          <div id="queue-count" class="progress" aria-live="polite"></div>
+          <div id="queue-list"></div>
+        </div>
+        <p class="fine">This frozen snapshot is a teaching sample from the local data acquisition, not a live City feed. Raw scores are uncalibrated; ranking is not a dispatch recommendation.</p>
+      </section>
+
+      <section id="viva" class="screen" aria-labelledby="viva-title">
+        <div class="card">
+          <h2 id="viva-title">45-question viva trainer</h2>
+          <p class="muted">Recall the answer, reveal it, then grade your confidence. Progress stays in this open session.</p>
+          <div class="grid">
+            <div class="field"><label for="topic-filter">Topic</label><select id="topic-filter"><option value="All">All topics</option></select></div>
+            <div class="field"><label for="question-search">Find a question</label><input id="question-search" type="search" placeholder="Search concepts"></div>
+          </div>
+          <div class="split"><span id="question-count" class="progress"></span><span id="quiz-score" class="progress"></span></div>
+          <div class="card" style="margin:.75rem 0 0">
+            <div id="question-number" class="eyebrow"></div>
+            <p id="question-text" class="question"></p>
+            <div id="answer-text" class="answer" hidden></div>
+            <div class="button-row">
+              <button id="reveal-answer" class="primary" type="button">Reveal answer</button>
+              <button id="next-question" class="secondary" type="button">Next question</button>
+            </div>
+            <div class="button-row flash-rating">
+              <button id="mark-know" class="secondary" type="button">I knew it</button>
+              <button id="mark-review" class="secondary" type="button">Review again</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="rubric" class="screen" aria-labelledby="rubric-title">
+        <div class="card">
+          <h2 id="rubric-title">Six-point defense rubric</h2>
+          <p class="muted">Use this sequence to explain each major model or system choice.</p>
+          <div class="rubric-item"><strong>1 · What</strong>State the method, artifact, result, or decision precisely.</div>
+          <div class="rubric-item"><strong>2 · Why</strong>Connect it to the problem, prediction-time boundary, or project requirement.</div>
+          <div class="rubric-item"><strong>3 · Output</strong>Name the measurable output and the source of the evidence.</div>
+          <div class="rubric-item"><strong>4 · Interpretation</strong>Explain what the output supports—and what it does not support.</div>
+          <div class="rubric-item"><strong>5 · Benefit</strong>Describe the bounded practical or scientific value to a human reviewer.</div>
+          <div class="rubric-item"><strong>6 · Limitations</strong>State uncertainty, sample/split constraints, causal boundaries, and missing evidence.</div>
+        </div>
+        <div class="card">
+          <h3>Example: chronological validation</h3>
+          <p><strong>What:</strong> timestamp-grouped chronological train/validation/test partitions.</p>
+          <p><strong>Why:</strong> evaluate later records without splitting simultaneous requests.</p>
+          <p><strong>Output:</strong> held-out AP 0.6009, ROC-AUC 0.9592, F1 0.5408 at a validation-selected threshold.</p>
+          <p><strong>Interpretation:</strong> evidence for this bounded sample and split only.</p>
+          <p><strong>Benefit:</strong> more realistic temporal evaluation than random row shuffling.</p>
+          <p><strong>Limitations:</strong> deterministic sampling, no external cohort, uncalibrated scores, and a non-official target.</p>
+        </div>
+      </section>
+
+      <section id="architecture" class="screen" aria-labelledby="architecture-title">
+        <div class="card">
+          <h2 id="architecture-title">Architecture explorer</h2>
+          <p class="muted">Follow the path from official source data to human-reviewed output.</p>
+          <details open><summary>1 · Official source and bounded acquisition</summary><p>`src/civicsense/ingest.py` reads selected columns from NYC Open Data in bounded windows and records a local manifest. Raw rows stay local and are excluded from public delivery.</p></details>
+          <details><summary>2 · Cleaning, target, and leakage firewall</summary><p>`data.py` treats open outcomes as right-censored and builds the strict &gt;30-calendar-day label only for valid resolved records. `make_features` emits four creation-time numeric values and five intake categories.</p></details>
+          <details><summary>3 · Temporal training and evaluation</summary><p>`train.py` keeps equal timestamps together, fits preprocessing inside the pipeline, selects candidates/threshold on validation data, and evaluates once on a later held-out period.</p></details>
+          <details><summary>4 · Saved pipeline and explanations</summary><p>`models/civicsense_pipeline.joblib` combines preprocessing with HistGradientBoosting. `predict.py` scores; `explainability.py` provides SHAP model attributions, not causal effects.</p></details>
+          <details><summary>5 · Operations, monitoring, and interface</summary><p>`batch.py`, `assistant.py`, and `reporting.py` support constrained local workflows. `drift.py` compares distributions to training-only references. `app.py` provides ten workspaces for human review.</p></details>
+          <details><summary>6 · Reproducibility and delivery</summary><p>The executed notebook explains the workflow, pytest/Ruff/AppTest check behavior, and `scripts/build_delivery.py` creates public-redacted reports and a sanitized local archive. Private roster material is never included.</p></details>
+        </div>
+        <div class="card">
+          <h3>Evidence snapshot</h3>
+          <div class="grid">
+            <div class="metric"><span>Held-out rows</span><strong>7,443</strong></div>
+            <div class="metric"><span>Threshold source</span><strong>Validation</strong></div>
+            <div class="metric"><span>Score status</span><strong>Uncalibrated</strong></div>
+            <div class="metric"><span>Decision-maker</span><strong>Human reviewer</strong></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">CivicSense AI · Offline learning companion · No network calls or external libraries</footer>
+  </div>
+
+  <script>
+    "use strict";
+    const openCases = [
+      {case:"Open sample 01",agency:"NYPD",complaint:"Noise - Vehicle",borough:"MANHATTAN",hour:0,score:0.000143},
+      {case:"Open sample 02",agency:"DEP",complaint:"Air Quality",borough:"STATEN ISLAND",hour:15,score:0.002779},
+      {case:"Open sample 03",agency:"DOT",complaint:"Street Condition",borough:"QUEENS",hour:21,score:0.011019},
+      {case:"Open sample 04",agency:"DSNY",complaint:"Obstruction",borough:"BROOKLYN",hour:16,score:0.042016},
+      {case:"Open sample 05",agency:"HPD",complaint:"Plumbing",borough:"BROOKLYN",hour:16,score:0.067378},
+      {case:"Open sample 06",agency:"HPD",complaint:"Paint/Plaster",borough:"QUEENS",hour:21,score:0.079942},
+      {case:"Open sample 07",agency:"HPD",complaint:"Unsanitary Condition",borough:"MANHATTAN",hour:1,score:0.090893},
+      {case:"Open sample 08",agency:"DOHMH",complaint:"Rodent",borough:"BROOKLYN",hour:22,score:0.115627},
+      {case:"Open sample 09",agency:"DOT",complaint:"Outdoor Dining",borough:"MANHATTAN",hour:19,score:0.184184},
+      {case:"Open sample 10",agency:"DPR",complaint:"Root/Sewer/Sidewalk Condition",borough:"BROOKLYN",hour:22,score:0.444015},
+      {case:"Open sample 11",agency:"DOHMH",complaint:"Smoking or Vaping",borough:"BROOKLYN",hour:23,score:0.938306}
+    ];
+    const questions = [
+      ["Project framing","What is CivicSense AI?","It is a local research prototype that ranks NYC 311 cases using creation-time information and supports human review with explanations, monitoring, and aggregate analysis."],
+      ["Project framing","What is the academic idea?","Idea 03, “311 Service Request SLA-Breach Risk,” in the Smart Cities & Mobility domain."],
+      ["Project framing","What problem does it address?","It tests whether intake attributes help identify historical cases likely to take longer than a transparent research benchmark, so an analyst can inspect priorities earlier."],
+      ["Project framing","Who is the intended user?","Academic reviewers and service-operations analysts. The prototype does not connect to city case-management or dispatch systems."],
+      ["Project framing","Why is this an advanced project rather than only a classifier?","It includes bounded real-data acquisition, a leakage firewall, right-censoring treatment, chronological evaluation, SHAP, batch workflows, threshold/equity/drift diagnostics, privacy-limited reports, and a multi-workspace UI."],
+      ["Data and target","What is the source dataset?","NYC Open Data’s “311 Service Requests from 2020 to Present,” dataset ID erm2-nwe9, accessed through its public Socrata interface."],
+      ["Data and target","How large is the acquired sample?","The local bounded sample contains 53,000 records: 49,623 resolved cases eligible for outcome labels and 3,377 open cases with unknown outcomes."],
+      ["Data and target","Is the sample representative of all NYC requests?","That has not been established. It is deterministically capped using time windows and should not be treated as a random or citywide-representative sample."],
+      ["Data and target","How is the positive class defined?","A resolved request is positive when its closure occurs strictly more than 30 calendar days after creation."],
+      ["Data and target","Is 30 days an official NYC SLA?","No. It is a transparent project research benchmark, not an official citywide or category-specific resolution deadline."],
+      ["Data and target","Why not use due_date?","Dataset metadata describes it as an expected update date; that is not sufficient evidence that it is the final resolution deadline."],
+      ["Data and target","What happens to open requests?","They are right-censored: their eventual closure time is unknown. They remain available for operational scoring/monitoring but are excluded from supervised labels and are never labeled as negatives."],
+      ["Data and target","What are the model’s features?","Four numeric creation-time fields (created_hour, created_weekday, created_month, created_is_weekend) and five intake categories (agency, complaint_type, borough, location_type, open_data_channel_type)."],
+      ["Data and target","How is the prediction-time boundary enforced?","The shared feature builder derives time values from creation date and checks an ordered nine-column schema. Post-creation fields are excluded from training and scoring."],
+      ["Data and target","Which fields are explicitly excluded?","Identifiers, closure/status/resolution fields, due date, elapsed duration, update text/timestamps, coordinates, ZIP codes, and exact address fields are not model inputs."],
+      ["Preparation and modeling","How are missing values handled?","The pipeline uses training-fitted preprocessing and known missing/unknown-category handling. The cleaning report separately records missingness and invalid dates rather than silently treating missing outcomes as success."],
+      ["Preparation and modeling","Are long-duration outliers deleted?","No. Valid long resolution durations are inspected and retained; they are meaningful operational extremes, not automatically errors."],
+      ["Preparation and modeling","Why use a chronological split?","It better reflects prediction on later cases and avoids training on future observations relative to test records."],
+      ["Preparation and modeling","Why group identical creation timestamps?","Requests created at the exact same timestamp are kept together so tied records cannot leak across adjacent temporal partitions or CV folds."],
+      ["Preparation and modeling","What is the selected estimator?","A HistGradientBoostingClassifier inside a serialized scikit-learn preprocessing/model Pipeline."],
+      ["Preparation and modeling","Why save the complete pipeline?","It keeps preprocessing, fitted category vocabularies, and the estimator together, making inference consistent with training and allowing unknown categories to be handled."],
+      ["Preparation and modeling","How were candidate models selected?","The workflow compares a majority baseline and several classifier variants, selects using validation-period average precision, and reserves the later chronological test period for final reporting."],
+      ["Preparation and modeling","Why report average precision / PR-AUC?","It summarizes precision-recall ranking and is informative when the positive class is less common than the negative class."],
+      ["Preparation and modeling","Why also report ROC-AUC?","It describes ranking discrimination across false-positive rates and offers a complementary view, but it does not replace precision/recall at an operating threshold."],
+      ["Preparation and modeling","Why use F1?","F1 summarizes precision and recall at a selected threshold when both missed positives and unnecessary alerts matter; it does not encode operational costs by itself."],
+      ["Preparation and modeling","How was the decision threshold chosen?","The reported F1 threshold, 0.2983, was selected on validation data, not tuned on the held-out test set."],
+      ["Preparation and modeling","What are the held-out results?","On 7,443 later-period test rows, average precision is 0.6009, ROC-AUC 0.9592, and F1 0.5408 at the validation-selected threshold."],
+      ["Preparation and modeling","What is the held-out confusion matrix?","At that threshold it is TN=6,879, FP=187, FN=168, and TP=209. The consequences depend on staffing and the intended use; it is not an automatic dispatch rule."],
+      ["Preparation and modeling","Are these scores calibrated probabilities?","No. The saved model was not calibrated; outputs are uncalibrated scores used for ranking and threshold analysis."],
+      ["Preparation and modeling","Why include Brier score and ECE then?","They are probability-quality diagnostics on the model’s current outputs, not proof of calibration. Their interpretation is explicitly qualified, and the UI does not label the output as calibrated probability."],
+      ["Explainability and governance","What does SHAP explain here?","It attributes changes in the fitted model’s output to input features relative to a background distribution and helps inspect individual or global model behavior."],
+      ["Explainability and governance","Does a positive SHAP value cause a delay?","No. It indicates association with a higher model output for that prediction under the fitted model; it does not establish a causal mechanism."],
+      ["Explainability and governance","What are local reason codes?","They are the leading per-case SHAP contributors, surfaced as review cues so an analyst can inspect the intake context behind a model score."],
+      ["Explainability and governance","Does the counterfactual optimizer prescribe dispatch actions?","No. The dataset has no recorded intervention/treatment outcomes or causal design, so the function returns a governance limitation rather than fabricating a reduction in risk."],
+      ["Explainability and governance","What does an OOD warning mean?","The input contains an unseen/rare category or sparse joint combination relative to training support. It is a reason for extra review, not a calibrated anomaly probability."],
+      ["Explainability and governance","How is drift measured?","Numeric features and model scores are compared using fixed-bin PSI, while categorical distributions use total variation distance. The reference is built from the training partition."],
+      ["Explainability and governance","Does critical drift prove the model is failing?","No. It indicates a distribution shift under descriptive thresholds. It does not prove degraded accuracy or trigger retraining by itself."],
+      ["Explainability and governance","Is the equity audit a fairness certification?","No. Borough and agency slices are descriptive comparisons that may reflect case mix, data coverage, or operational capacity. They do not establish fairness or parity."],
+      ["Explainability and governance","How does the project limit privacy exposure?","The public report contains aggregates, model inputs omit exact location/identifiers, and raw data, student IDs, names, and the private report are excluded from public artifacts."],
+      ["Explainability and governance","Is the AI assistant generative?","No. It is a deterministic offline parser and local analytics interface for supported questions; it does not call an LLM or require an API key."],
+      ["Product and limitations","What can the operations queue do?","It validates and scores supported records, sorts them by uncalibrated score, shows reason-code/support cues, and exports constrained batch results for human review."],
+      ["Product and limitations","What does the threshold slider change?","It changes the classification/queue operating point and the displayed trade-off. It does not change model training or turn a score into a probability."],
+      ["Product and limitations","What is the notebook’s purpose?","It provides an executed, auditable top-to-bottom explanation of the actual data and model workflow, including the six-point defense rubric and limitations."],
+      ["Product and limitations","What is the most important limitation?","The target is not an official SLA and the deterministic sample does not establish citywide or future-period performance. The score is also uncalibrated."],
+      ["Product and limitations","What would be required before operational deployment?","Authoritative resolution goals, representative temporal validation, calibration and subgroup reliability studies, privacy/security review, human-factors testing, monitored integration, and ethically governed evidence about interventions."]
+    ];
+    const $ = (id) => document.getElementById(id);
+    let activeQuestion = 0;
+    let currentQuestions = questions.map((_, index) => index);
+    let knowCount = 0;
+    let reviewCount = 0;
+
+    document.querySelectorAll(".nav button").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".nav button").forEach((item) => item.removeAttribute("aria-current"));
+        button.setAttribute("aria-current", "page");
+        document.querySelectorAll(".screen").forEach((screen) => screen.classList.toggle("active", screen.id === button.dataset.screen));
+      });
+    });
+
+    const caseSelect = $("case-select");
+    openCases.forEach((item, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = `${item.case} · ${item.borough} · ${item.complaint}`;
+      caseSelect.append(option);
+    });
+    function renderSimulator() {
+      const item = openCases[Number(caseSelect.value)];
+      const threshold = Number($("review-threshold").value);
+      const flagged = item.score >= threshold;
+      $("model-score").textContent = item.score.toFixed(4);
+      $("review-decision").textContent = flagged ? "Human review" : "Standard queue";
+      $("review-decision").style.color = flagged ? "var(--amber)" : "var(--green)";
+      $("score-fill").style.width = `${Math.max(1, item.score * 100)}%`;
+      $("threshold-value").textContent = threshold.toFixed(2);
+    }
+    caseSelect.addEventListener("change", renderSimulator);
+    $("review-threshold").addEventListener("input", renderSimulator);
+    renderSimulator();
+
+    function renderBenchmark() {
+      const days = Number($("elapsed-days").value);
+      $("elapsed-value").textContent = `${days} day${days === 1 ? "" : "s"}`;
+      $("target-label").textContent = days > 30 ? "Benchmark breach" : "Not breach";
+      $("target-label").style.color = days > 30 ? "var(--red)" : "var(--green)";
+    }
+    $("elapsed-days").addEventListener("input", renderBenchmark);
+    renderBenchmark();
+
+    const boroughs = ["All boroughs", ...new Set(openCases.map((item) => item.borough))];
+    boroughs.forEach((borough) => {
+      const option = document.createElement("option");
+      option.textContent = borough;
+      option.value = borough;
+      $("borough-filter").append(option);
+    });
+    function renderQueue() {
+      const borough = $("borough-filter").value;
+      const minimum = Number($("queue-threshold").value);
+      const rows = openCases.filter((item) => (borough === "All boroughs" || item.borough === borough) && item.score >= minimum)
+        .sort((a, b) => b.score - a.score);
+      $("queue-count").textContent = `${rows.length} anonymized open examples · sorted by raw score`;
+      const container = $("queue-list");
+      container.replaceChildren();
+      rows.forEach((item) => {
+        const node = document.createElement("article");
+        node.className = "queue-item";
+        const top = document.createElement("div");
+        top.className = "split";
+        const title = document.createElement("strong");
+        title.textContent = `${item.case} · ${item.agency}`;
+        const badge = document.createElement("span");
+        badge.className = `badge ${item.score >= Number($("review-threshold").value) ? "high" : "standard"}`;
+        badge.textContent = item.score >= Number($("review-threshold").value) ? "Review" : "Standard";
+        top.append(title, badge);
+        const detail = document.createElement("p");
+        detail.textContent = `${item.complaint} · ${item.borough} · created at ${String(item.hour).padStart(2, "0")}:00`;
+        const score = document.createElement("p");
+        score.textContent = `Uncalibrated score: ${item.score.toFixed(4)} · outcome unknown`;
+        node.append(top, detail, score);
+        container.append(node);
+      });
+    }
+    $("borough-filter").addEventListener("change", renderQueue);
+    $("queue-threshold").addEventListener("change", renderQueue);
+    $("review-threshold").addEventListener("input", renderQueue);
+    renderQueue();
+
+    const topicFilter = $("topic-filter");
+    [...new Set(questions.map((item) => item[0]))].forEach((topic) => {
+      const option = document.createElement("option");
+      option.value = option.textContent = topic;
+      topicFilter.append(option);
+    });
+    function updateQuestionList() {
+      const topic = topicFilter.value;
+      const query = $("question-search").value.trim().toLowerCase();
+      currentQuestions = questions.map((_, index) => index).filter((index) => {
+        const item = questions[index];
+        return (topic === "All" || item[0] === topic) && (!query || `${item[1]} ${item[2]}`.toLowerCase().includes(query));
+      });
+      if (!currentQuestions.includes(activeQuestion)) activeQuestion = currentQuestions[0] ?? -1;
+      $("question-count").textContent = `${currentQuestions.length} questions in this view`;
+      renderQuestion();
+    }
+    function renderQuestion() {
+      if (activeQuestion < 0) {
+        $("question-number").textContent = "NO MATCH";
+        $("question-text").textContent = "No questions match these filters.";
+        $("answer-text").hidden = true;
+      } else {
+        const item = questions[activeQuestion];
+        $("question-number").textContent = `${String(activeQuestion + 1).padStart(2, "0")} / 45 · ${item[0]}`;
+        $("question-text").textContent = item[1];
+        $("answer-text").textContent = item[2];
+        $("answer-text").hidden = true;
+      }
+      $("quiz-score").textContent = `Knew ${knowCount} · Review ${reviewCount}`;
+    }
+    $("reveal-answer").addEventListener("click", () => { $("answer-text").hidden = false; });
+    $("next-question").addEventListener("click", () => {
+      if (!currentQuestions.length) return;
+      const position = currentQuestions.indexOf(activeQuestion);
+      activeQuestion = currentQuestions[(position + 1) % currentQuestions.length];
+      renderQuestion();
+    });
+    $("mark-know").addEventListener("click", () => {
+      if (activeQuestion < 0) return;
+      knowCount += 1;
+      if ($("answer-text").hidden) $("answer-text").hidden = false;
+      $("quiz-score").textContent = `Knew ${knowCount} · Review ${reviewCount}`;
+    });
+    $("mark-review").addEventListener("click", () => {
+      if (activeQuestion < 0) return;
+      reviewCount += 1;
+      if ($("answer-text").hidden) $("answer-text").hidden = false;
+      $("quiz-score").textContent = `Knew ${knowCount} · Review ${reviewCount}`;
+    });
+    topicFilter.addEventListener("change", updateQuestionList);
+    $("question-search").addEventListener("input", updateQuestionList);
+    updateQuestionList();
+  </script>
+</body>
+</html>

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-12 — CivicSense v2 final delivery
+- Added prediction-score telemetry with explicit uncalibrated semantics, category/joint-support warnings, and numeric PSI/categorical TVD monitoring against training-only reference profiles.
+- Added deterministic supervisor query parsing, cautious briefing generation, and a counterfactual guardrail that refuses unsupported causal/action claims.
+- Reorganized the Streamlit app into ten command-center workspaces and added the dark glass theme, global controls, queue support warnings, threshold/equity/drift routes, and report/data dictionary/viva workspaces.
+- Added and executed the eight-section real-data notebook, 45-question viva guide, five-minute demo and role matrix, project/provenance overview, architecture encyclopedia, academic report, data dictionary, model card, and cleanup audit.
+- Added a standalone offline mobile companion with a frozen anonymized real open-case sample, live review-threshold control, benchmark simulator, viva flashcards, rubric, and architecture explorer.
+- Added Windows/POSIX launchers and Make targets; expanded the delivery build to generate redacted public HTML/PDF reports, a local private report, and a CRC- and privacy-checked 80-member sanitized ZIP.
+- Verified 26 pytest cases, Ruff, all 10 workspaces/16 content routes, report interactions, assistant behavior, notebook execution, and mobile queue/viva interactions.
+- Published the AI and command-center milestone as `c8d0fb9` on `origin/main`; final documentation and sanitized archive are pending the final release push.
+
 ## 2026-12-12
 - Replaced the sidebar radio with grouped, numbered native page buttons, a distinct active state, visible focus, and gradient primary actions; removed the radio selection circles.
 - Added restrained page transitions, hover feedback, and reduced-motion handling without adding UI dependencies.

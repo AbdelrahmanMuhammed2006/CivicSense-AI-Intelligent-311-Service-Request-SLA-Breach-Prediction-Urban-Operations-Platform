@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 import zlib
 from datetime import date
+from html import escape as html_escape
 from importlib import metadata
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -39,7 +40,7 @@ from reportlab.platypus import (
 )
 
 from civicsense.data import build_training_data
-from civicsense.ui import NAVIGATION_GROUPS
+from civicsense.ui import WORKSPACE_ROUTES
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports" / "generated"
@@ -47,6 +48,9 @@ FIGURES = REPORTS / "pdf_figures"
 SUBMISSION = ROOT / "docs"
 GUIDE_MARKDOWN = SUBMISSION / "CivicSense_AI_Complete_Guide.md"
 GUIDE_PDF = SUBMISSION / "CivicSense_AI_Complete_Guide.pdf"
+UNIVERSITY_REPORT_MARKDOWN = SUBMISSION / "UNIVERSITY_PROJECT_FINAL_REPORT.md"
+UNIVERSITY_REPORT_HTML = ROOT / "reports" / "CivicSense_AI_University_Project_Report.html"
+UNIVERSITY_REPORT_PDF = ROOT / "reports" / "CivicSense_AI_University_Project_Report.pdf"
 PRIVATE = ROOT / "private_submission"
 RAW_PATH = ROOT / "data" / "raw" / "nyc_311_sample.csv"
 METADATA_PATH = ROOT / "data" / "raw" / "nyc_311_sample.metadata.json"
@@ -402,6 +406,125 @@ def build_complete_guide_pdf(markdown_path: Path, pdf_path: Path) -> None:
     build_pdf(pdf_path, story)
 
 
+def build_university_report(markdown_path: Path) -> None:
+    if not markdown_path.exists():
+        raise FileNotFoundError(f"University project report is missing: {markdown_path}")
+    lines = markdown_path.read_text(encoding="utf-8").splitlines()
+    html_parts = [
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">",
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+        "<title>CivicSense AI — University Project Report</title>",
+        (
+            "<style>body{max-width:980px;margin:2rem auto;padding:0 1.2rem;font:16px/1.65 system-ui,sans-serif;color:#142536}"
+            "h1,h2,h3{line-height:1.2;color:#123b4d}h1{font-size:2.4rem}h2{margin-top:2rem;border-bottom:1px solid #d5e0e8;padding-bottom:.35rem}"
+            "li{margin:.35rem 0}code{background:#edf3f7;padding:.1rem .25rem;border-radius:4px}"
+            "a{color:#0c6070}table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}"
+            "th,td{border:1px solid #d5e0e8;padding:.5rem;text-align:left;vertical-align:top}"
+            "th{background:#15324b;color:#fff}tr:nth-child(even){background:#f2f6f8}"
+            "blockquote{margin:1rem 0;padding:.8rem 1rem;background:#edf8f7;border-left:4px solid #087e8b}"
+            "</style></head><body>"
+        ),
+    ]
+    story: list = [
+        Paragraph("CivicSense AI", STYLE["CoverTitle"]),
+        Paragraph("University Academic Project Report", STYLE["CoverSubtitle"]),
+        Paragraph(
+            "Intelligent 311 Service Request SLA-Breach Prediction and Urban Operations Platform",
+            STYLE["CoverSubtitle"],
+        ),
+        Spacer(1, 0.25 * inch),
+    ]
+    in_list = False
+
+    def inline_html(value: str) -> str:
+        result = html_escape(value)
+        result = re.sub(
+            r"\[([^\]]+)\]\((https?://[^)]+)\)",
+            r'<a href="\2" rel="noopener noreferrer">\1</a>',
+            result,
+        )
+        result = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", result)
+        result = re.sub(r"`([^`]+)`", r"<code>\1</code>", result)
+        return result
+
+    def close_list() -> None:
+        nonlocal in_list
+        if in_list:
+            html_parts.append("</ul>")
+            in_list = False
+
+    line_index = 0
+    while line_index < len(lines):
+        current = lines[line_index].strip()
+        if current.startswith("|"):
+            close_list()
+            table_lines = []
+            while line_index < len(lines) and lines[line_index].strip().startswith("|"):
+                table_lines.append(lines[line_index])
+                line_index += 1
+            table_rows = []
+            for table_line in table_lines:
+                cells = [cell.strip() for cell in table_line.strip().strip("|").split("|")]
+                if not all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
+                    table_rows.append(cells)
+            if table_rows:
+                html_parts.append("<table><thead><tr>")
+                html_parts.extend(f"<th>{inline_html(cell)}</th>" for cell in table_rows[0])
+                html_parts.append("</tr></thead><tbody>")
+                for row in table_rows[1:]:
+                    html_parts.append("<tr>")
+                    html_parts.extend(f"<td>{inline_html(cell)}</td>" for cell in row)
+                    html_parts.append("</tr>")
+                html_parts.append("</tbody></table>")
+                story.append(_guide_table(table_lines))
+            continue
+        line_index += 1
+        if not current:
+            close_list()
+            continue
+        if current.startswith("# "):
+            close_list()
+            heading = current[2:]
+            html_parts.append(f"<h1>{inline_html(heading)}</h1>")
+            continue
+        if current.startswith("## "):
+            close_list()
+            heading = current[3:]
+            html_parts.append(f"<h2>{inline_html(heading)}</h2>")
+            story.append(Paragraph(_guide_inline(heading), STYLE["SectionHeading"]))
+            continue
+        if current.startswith("### "):
+            close_list()
+            heading = current[4:]
+            html_parts.append(f"<h3>{inline_html(heading)}</h3>")
+            story.append(Paragraph(_guide_inline(heading), STYLE["SubHeading"]))
+            continue
+        if current.startswith("- "):
+            if not in_list:
+                html_parts.append("<ul>")
+                in_list = True
+            item = current[2:]
+            html_parts.append(f"<li>{inline_html(item)}</li>")
+            story.append(
+                Paragraph("- " + _guide_inline(item), STYLE["BodyCompact"])
+            )
+            continue
+        close_list()
+        if current.startswith("> "):
+            quote = current[2:]
+            html_parts.append(f"<blockquote>{inline_html(quote)}</blockquote>")
+            story.append(Paragraph(_guide_inline(quote), STYLE["BodyCompact"]))
+            continue
+        html_parts.append(f"<p>{inline_html(current)}</p>")
+        story.append(Paragraph(_guide_inline(current), STYLE["BodyCompact"]))
+
+    close_list()
+    html_parts.append("</body></html>")
+    UNIVERSITY_REPORT_HTML.parent.mkdir(parents=True, exist_ok=True)
+    UNIVERSITY_REPORT_HTML.write_text("\n".join(html_parts), encoding="utf-8")
+    build_pdf(UNIVERSITY_REPORT_PDF, story)
+
+
 def add_cover(story: list, title: str, subtitle: str, private_copy: bool = False) -> None:
     story.extend(
         [
@@ -571,70 +694,107 @@ def run_quality_checks() -> dict:
     app_test = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60).run()
     if app_test.exception:
         raise RuntimeError(f"Streamlit startup failed: {app_test.exception[0].message}")
-    page_names = [name for _, group in NAVIGATION_GROUPS for name in group]
+    workspace_names = list(WORKSPACE_ROUTES)
+    content_routes = [
+        (workspace, route)
+        for workspace, routes in WORKSPACE_ROUTES.items()
+        for route in routes
+    ]
+
+    def route_state_key(workspace: str) -> str:
+        return "workspace_route_" + "_".join(
+            workspace.casefold().replace("&", " ").split()
+        )
+
     navigation_button = next(
         (
             button
             for button in app_test.get("button")
-            if button.key == "nav_urban_intelligence_map"
+            if button.key == "nav_geo_temporal_intelligence"
         ),
         None,
     )
     if navigation_button is None:
-        raise RuntimeError("The Urban Intelligence Map navigation button is missing.")
+        raise RuntimeError("The Geo & Temporal Intelligence navigation button is missing.")
     navigation_button.click()
     app_test.run()
-    if app_test.session_state["current_page"] != "Urban intelligence map":
-        raise RuntimeError("Navigation button did not open the Urban Intelligence Map.")
+    if app_test.session_state["current_page"] != "Geo & Temporal Intelligence":
+        raise RuntimeError("Navigation button did not open Geo & Temporal Intelligence.")
 
-    for page_name in page_names:
-        app_test.session_state["current_page"] = page_name
+    for workspace, route in content_routes:
+        app_test.session_state["current_page"] = workspace
+        app_test.session_state[route_state_key(workspace)] = route
         app_test.run()
         if app_test.exception:
             raise RuntimeError(
-                f"Streamlit page {page_name!r} failed: {app_test.exception[0].message}"
+                f"Streamlit route {route!r} in {workspace!r} failed: "
+                f"{app_test.exception[0].message}"
             )
 
-    app_test.session_state["current_page"] = "Urban intelligence map"
+    app_test.session_state["current_page"] = "Geo & Temporal Intelligence"
     app_test.run()
-    app_test.selectbox[1].set_value("Interactive point map")
+    visualization_selector = next(
+        (widget for widget in app_test.selectbox if widget.label == "Visualization"),
+        None,
+    )
+    if visualization_selector is None:
+        raise RuntimeError("The Urban Intelligence Map visualization selector is missing.")
+    visualization_selector.set_value("Interactive point map")
     app_test.run()
     if app_test.exception:
         raise RuntimeError(
             f"Urban point-map interaction failed: {app_test.exception[0].message}"
         )
 
-    if "Reports center" not in page_names:
+    if "Reports center" not in WORKSPACE_ROUTES["Reports & Data Dictionary"]:
         raise RuntimeError("The Reports Center page is missing from Streamlit navigation.")
-    app_test.session_state["current_page"] = "Reports center"
+    report_workspace = "Reports & Data Dictionary"
+    app_test.session_state["current_page"] = report_workspace
+    app_test.session_state[route_state_key(report_workspace)] = "Reports center"
     app_test.run()
     if app_test.exception:
         raise RuntimeError(
             f"Reports Center startup failed: {app_test.exception[0].message}"
         )
-    initial_range = app_test.date_input[0].value
-    initial_count = app_test.metric[0].value
+    initial_range = next(
+        widget.value for widget in app_test.date_input if widget.label == "Creation date range"
+    )
+    initial_count = next(
+        widget.value for widget in app_test.metric if widget.label == "Matching requests"
+    )
     report_start = max(initial_range[0], date(2024, 1, 1))
     report_end = min(initial_range[1], date(2024, 12, 31))
     if report_start > report_end:
         raise RuntimeError("The real sample has no available dates for the report filter smoke test.")
-    app_test.date_input[0].set_value((report_start, report_end))
+    next(
+        widget for widget in app_test.date_input if widget.label == "Creation date range"
+    ).set_value((report_start, report_end))
     app_test.run()
     if app_test.exception:
         raise RuntimeError(
             f"Reports Center filter interaction failed: {app_test.exception[0].message}"
         )
-    if app_test.metric[0].value == initial_count:
+    report_count = next(
+        widget.value for widget in app_test.metric if widget.label == "Matching requests"
+    )
+    if report_count == initial_count:
         raise RuntimeError("Reports Center date filtering did not change the matching request count.")
     if len(app_test.get("download_button")) != 2:
         raise RuntimeError("Reports Center must expose both PDF and aggregate CSV downloads.")
 
-    if "Grounded analytics assistant" not in page_names:
+    if "Grounded analytics assistant" not in WORKSPACE_ROUTES["Supervisor Copilot & Viva"]:
         raise RuntimeError("The grounded analytics assistant page is missing.")
-    app_test.session_state["current_page"] = "Grounded analytics assistant"
+    assistant_workspace = "Supervisor Copilot & Viva"
+    app_test.session_state["current_page"] = assistant_workspace
+    app_test.session_state[route_state_key(assistant_workspace)] = "Grounded analytics assistant"
     app_test.run()
-    app_test.text_input[0].set_value("Which borough has the highest 30-day benchmark rate?")
-    app_test.form_submit_button[0].click()
+    next(
+        widget for widget in app_test.text_input if widget.label == "Ask CivicSense"
+    ).set_value("Which borough has the highest 30-day benchmark rate?")
+    next(
+        widget for widget in app_test.form_submit_button
+        if widget.label == "Analyze local sample"
+    ).click()
     app_test.run()
     if app_test.exception:
         raise RuntimeError(
@@ -653,7 +813,12 @@ def run_quality_checks() -> dict:
     quality = {
         "pytest": counts,
         "ruff": "passed",
-        "streamlit_pages": {"count": len(page_names), "names": page_names, "status": "passed"},
+        "streamlit_workspaces": {
+            "count": len(workspace_names),
+            "names": workspace_names,
+            "content_routes": len(content_routes),
+            "status": "passed",
+        },
         "reports_center_interaction": {
             "date_filter": "passed",
             "download_controls": "PDF and aggregate CSV available",
@@ -934,7 +1099,7 @@ def add_code_explanation(story: list, quality: dict) -> None:
             f"The current delivery generator recorded {quality['pytest']['passed']} passing tests, "
             f"{quality['pytest']['failures']} failures, {quality['pytest']['skipped']} skipped, "
             f"a passing Ruff run, and successful startup/navigation of all "
-            f"{quality['streamlit_pages']['count']} Streamlit pages."
+            f"{quality['streamlit_workspaces']['count']} Streamlit workspaces."
         )
     )
     story.append(
@@ -1006,7 +1171,7 @@ def add_testing_report(story: list, quality: dict, metrics: dict) -> None:
         ["Check", "Result", "Evidence"],
         ["Pytest", f"{test['passed']} passed; {test['failures']} failed; {test['skipped']} skipped", "JUnit XML generated by this build"],
         ["Ruff", quality["ruff"], "Full project check"],
-        ["Streamlit routes", f"{quality['streamlit_pages']['count']} passed", "AppTest startup and navigation across all configured pages"],
+        ["Streamlit workspaces", f"{quality['streamlit_workspaces']['count']} passed", "All workspace content routes start in AppTest"],
         ["Reports Center", "Date filter and exports available", "AppTest confirms the filtered matching count changes and both download controls render"],
         ["Model artifact", "Reloadable pipeline", "Unit test checks identical scores after serialization and reload"],
         ["SHAP", "Executed on real sample", "Finite aligned attributions and current summary artifact"],
@@ -1055,7 +1220,7 @@ def add_compliance_report(story: list, metadata: dict, quality: dict, eda: dict,
         ["Chronological evaluation and classifiers", f"Verified: baseline plus {len(metrics['comparison']) - 1} classifiers; timestamp-grouped splits and training-only temporal CV.", f"Held-out AP {metrics['test_metrics']['average_precision']:.3f}; no external replication."],
         ["Metrics, error analysis, calibration", "Verified: accuracy, precision, recall, F1, ROC AUC, AP, confusion matrix, FP/FN; scores labeled uncalibrated.", "No probability calibration deployed."],
         ["Global/local explainability", f"Verified: real permutation SHAP on {shap['explained_rows']} sample rows with local reasons.", "SHAP is not causal and subgroup bias remains a concern."],
-        ["Working Streamlit application", f"Verified: {quality['streamlit_pages']['count']} routes start and run in AppTest.", "Local-only; no authentication, hosting, or browser-level audit."],
+        ["Working Streamlit application", f"Verified: {quality['streamlit_workspaces']['count']} workspaces and all content routes start in AppTest.", "Local-only; no authentication, hosting, or browser-level audit."],
         ["Filtered aggregate reporting", "Verified: report tests and AppTest date-filter interaction; aggregate PDF/CSV controls render.", "No real-browser download/accessibility test."],
         ["Testing and documentation", "Verified: pytest, Ruff, setup, user, architecture, methodology, data dictionary, references, and handoff.", "No separate SRS or additional rubric was supplied."],
         ["Agentic AI / RAG / hosted LLM", "Not implemented: assistant is deterministic and grounded in local calculations.", "No model provider, paid API, retrieval index, or multi-agent orchestration."],
@@ -1159,6 +1324,12 @@ def collect_delivery_files() -> list[Path]:
         ".json",
         ".png",
         ".pdf",
+        ".html",
+        ".css",
+        ".js",
+        ".ipynb",
+        ".sh",
+        ".bat",
         ".joblib",
     }
     files = []
@@ -1171,8 +1342,6 @@ def collect_delivery_files() -> list[Path]:
             part in excluded_dirs or part.endswith(".egg-info")
             for part in relative.parts
         ):
-            continue
-        if relative_text.startswith(("docs/audit/", "docs/design/")):
             continue
         if relative_text.startswith(("data/raw/", "data/interim/", "data/processed/")):
             continue
@@ -1191,10 +1360,10 @@ def collect_delivery_files() -> list[Path]:
             continue
         if path.name in {".env", "CivicSense_AI_Final_Delivery.zip"}:
             continue
-        if relative_text.startswith("private_submission/") and path.name not in {
-            "team_information.md",
-            "CivicSense_AI_Private_Project_Report.pdf",
-        }:
+        if relative_text.startswith("private_submission/"):
+            continue
+        if path.name == "Makefile":
+            files.append(path)
             continue
         files.append(path)
     return sorted(files)
@@ -1207,6 +1376,10 @@ def create_delivery_zip() -> dict:
     if not files:
         raise RuntimeError("No project files were selected for the delivery archive.")
     ZIP_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if ZIP_PATH.exists():
+        if not ZIP_PATH.is_file():
+            raise RuntimeError(f"Resolved delivery archive path is not a file: {ZIP_PATH}")
+        ZIP_PATH.unlink()
     with zipfile.ZipFile(ZIP_PATH, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for path in files:
             archive.write(path, path.relative_to(ROOT).as_posix())
@@ -1217,21 +1390,61 @@ def create_delivery_zip() -> dict:
             raise RuntimeError(f"ZIP integrity check failed for {corrupt_member}.")
         if any(name.startswith(("data/raw/", "data/interim/", "data/processed/", ".venv/")) for name in names):
             raise RuntimeError("Delivery archive unexpectedly contains raw data or the virtual environment.")
-        if not any(name.endswith("CivicSense_AI_Private_Project_Report.pdf") for name in names):
-            raise RuntimeError("Private academic report is missing from the delivery archive.")
+        if any(name.startswith("private_submission/") for name in names):
+            raise RuntimeError("Private submission files must not be included in the public delivery archive.")
         if not any(
             name.endswith("docs/CivicSense_AI_Complete_Guide.md") for name in names
         ) or not any(name.endswith("docs/CivicSense_AI_Complete_Guide.pdf") for name in names):
             raise RuntimeError("The unified project guide is missing from the delivery archive.")
-        docs_entries = sorted(name for name in names if name.startswith("docs/"))
-        expected_docs = [
+        docs_entries = {name for name in names if name.startswith("docs/")}
+        required_docs = {
             "docs/CivicSense_AI_Complete_Guide.md",
             "docs/CivicSense_AI_Complete_Guide.pdf",
-        ]
-        if docs_entries != expected_docs:
+            "docs/PROJECT_OVERVIEW_TECH_STACK_AND_SOURCES.md",
+            "docs/UNIVERSITY_PROJECT_FINAL_REPORT.md",
+            "docs/FILE_BY_FILE_CODEBASE_ENCYCLOPEDIA.md",
+            "docs/VIVA_DEFENSE_MASTER_GUIDE.md",
+            "docs/VIVA_LIVE_DEMO_SCRIPT.md",
+            "docs/DATA_DICTIONARY.md",
+            "docs/MODEL_CARD.md",
+            "docs/CLEANUP_AND_AUDIT_LOG.md",
+        }
+        if not required_docs.issubset(docs_entries):
             raise RuntimeError(
-                f"The delivery archive must contain only the unified public guide: {docs_entries}"
+                f"The delivery archive is missing requested public documentation: "
+                f"{sorted(required_docs.difference(docs_entries))}"
             )
+        required_reports = {
+            "reports/CivicSense_AI_University_Project_Report.html",
+            "reports/CivicSense_AI_University_Project_Report.pdf",
+        }
+        if not required_reports.issubset(names):
+            raise RuntimeError("Public university report HTML/PDF is missing from the delivery archive.")
+        private_lines = [
+            line.strip()
+            for line in TEAM_INFO_PATH.read_text(encoding="utf-8").splitlines()
+            if line.strip().startswith(tuple(f"{number}." for number in range(1, 10)))
+        ]
+        private_ids = []
+        private_names = []
+        for line in private_lines:
+            identity = re.search(r"\b\d{9}\b", line)
+            if identity is None:
+                raise ValueError(f"Team entry is missing its student ID: {line}")
+            private_ids.append(identity.group(0))
+            private_names.append(
+                re.sub(r"\s*[—-]\s*\d{9}\s*$", "", line.split(".", 1)[1].strip())
+            )
+        for name in names:
+            if name.lower().endswith((".pdf", ".html", ".md", ".json", ".ipynb", ".txt")):
+                body = archive.read(name)
+                if any(identifier.encode("ascii") in body for identifier in private_ids):
+                    raise RuntimeError(f"Private student ID leaked into public archive member {name}.")
+                if any(
+                    private_name.encode("utf-8").lower() in body.lower()
+                    for private_name in private_names
+                ):
+                    raise RuntimeError(f"Private student name leaked into public archive member {name}.")
     return {
         "path": str(ZIP_PATH),
         "size_bytes": ZIP_PATH.stat().st_size,
@@ -1257,14 +1470,20 @@ def verify_pdf_outputs() -> dict[str, int]:
         private_names.append(
             re.sub(r"\s*[—-]\s*\d{9}\s*$", "", line.split(".", 1)[1].strip())
         )
-    public_paths = sorted(SUBMISSION.glob("*.pdf"))
+    public_paths = [GUIDE_PDF, UNIVERSITY_REPORT_PDF]
     private_path = PRIVATE / "CivicSense_AI_Private_Project_Report.pdf"
-    if [path.name for path in public_paths] != [GUIDE_PDF.name]:
+    if sorted(path.name for path in SUBMISSION.glob("*.pdf")) != [GUIDE_PDF.name]:
         raise RuntimeError("The documentation directory must contain only the unified public guide PDF.")
-    if not GUIDE_MARKDOWN.exists():
-        raise FileNotFoundError(f"Unified project guide source is missing: {GUIDE_MARKDOWN}")
-    if not public_paths or not private_path.exists():
+    if not GUIDE_MARKDOWN.exists() or not UNIVERSITY_REPORT_MARKDOWN.exists():
+        raise FileNotFoundError("The complete guide or public university report source is missing.")
+    if not UNIVERSITY_REPORT_HTML.exists() or not private_path.exists():
         raise FileNotFoundError("Expected public PDFs and the private report before validation.")
+    for path in (UNIVERSITY_REPORT_MARKDOWN, UNIVERSITY_REPORT_HTML):
+        searchable_text = path.read_text(encoding="utf-8").casefold()
+        if any(identifier.casefold() in searchable_text for identifier in private_ids):
+            raise RuntimeError(f"Private student ID leaked into {path.name}.")
+        if any(name.casefold() in searchable_text for name in private_names):
+            raise RuntimeError(f"Private student name leaked into {path.name}.")
     page_counts: dict[str, int] = {}
     for path in public_paths + [private_path]:
         contents = path.read_bytes()
@@ -1287,7 +1506,10 @@ def verify_pdf_outputs() -> dict[str, int]:
         searchable = contents + b"\n" + b"\n".join(decoded_streams)
         if path in public_paths:
             for identifier, name in zip(private_ids, private_names):
-                if identifier.encode("ascii") in searchable or name.encode("ascii") in searchable:
+                if (
+                    identifier.encode("ascii") in searchable
+                    or name.encode("utf-8").lower() in searchable.lower()
+                ):
                     raise RuntimeError(f"Private student information leaked into {path.name}.")
         else:
             for identifier in private_ids:
@@ -1319,6 +1541,7 @@ def main() -> None:
 
     SUBMISSION.mkdir(parents=True, exist_ok=True)
     build_complete_guide_pdf(GUIDE_MARKDOWN, GUIDE_PDF)
+    build_university_report(UNIVERSITY_REPORT_MARKDOWN)
 
     private_story: list = []
     add_cover(

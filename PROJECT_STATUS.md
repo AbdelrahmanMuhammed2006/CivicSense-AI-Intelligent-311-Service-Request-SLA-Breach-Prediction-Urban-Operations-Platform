@@ -2,57 +2,66 @@
 
 **Objective:** Deliver CivicSense AI, a reproducible NYC 311 service-request resolution-risk research prototype aligned with Idea 03.
 
-**Current phase:** Final QA and delivery
-**Current milestone:** Premium UI enhancement and release refresh
-**Current task:** None; the requested UI, requirements review, documentation refresh, and release are complete.
+**Current phase:** Final QA and release
+**Current milestone:** Ten-workspace command center and AI governance checkpoint published; final academic/mobile package is assembled
+**Current task:** Final rebuild/verification, then publish the complete public-safe release
 
-## Progress
+## Completed work
 
-- **Verified:** Reviewed the supplied academic requirements and Idea 03; no separate SRS or additional rubric was supplied.
-- **Verified:** Inspected NYC Open Data metadata/API; `due_date` is an expected update date, not treated as a resolution deadline.
-- **Verified:** Retrieved a bounded 53,000-row sample from the official source; 49,623 resolved outcomes were eligible and 3,377 open outcomes were right-censored.
-- **Verified:** Defined a 30-calendar-day research benchmark and leakage-safe intake feature contract.
-- **Verified:** Completed measured EDA with three findings; trained a baseline and four classifier variants; selected HistGradientBoosting using validation average precision.
-- **Verified:** Kept identical creation timestamps together in chronological train/validation/test partitions and time-series CV folds.
-- **Verified:** Saved and reloaded the full preprocessing/model pipeline; generated actual global/local SHAP evidence.
-- **Verified:** The local Streamlit app includes 12 pages, batch scoring/export, privacy-limited views, the enhanced local analytics assistant, and the Reports Center.
-- **Verified at the preceding release:** `scripts/build_delivery.py` passed 18 tests, Ruff, AppTest startup/navigation across all 12 pages, an interactive date-filter check, both report download controls, and a grounded assistant query.
-- **Verified:** Enhanced the dashboard with support-qualified portfolio signals, refreshed the application styling, and expanded the local assistant with natural-language borough/category filters, volume/rate comparisons, open-case ranking, aggregate evidence, and session-local chat. No external LLM or API is used.
-- **Verified:** Consolidated user-facing project materials into `docs/CivicSense_AI_Complete_Guide.md`; the release builder generates one matching public PDF and removes the superseded individual manuals.
-- **Verified at the preceding release:** One 11-page public complete guide PDF, its Markdown source, a seven-page private report copy, and a 51-file local delivery ZIP were generated; raw data and private files are absent from Git's public worktree.
-- **Verified:** Retrained the HGB pipeline; HGB remains selected with test AP 0.6009, ROC AUC 0.9592, precision 0.5278, recall 0.5544, and F1 0.5408.
-- **Verified:** Added measured Brier/ECE/reliability diagnostics and named univariate/bivariate/multivariate EDA summaries without enabling calibration.
-- **Verified:** Added a reusable dark-first CivicSense shell, shared page/status components, themed Plotly charts, and PyDeck geospatial rendering.
-- **Implemented:** Replaced radio navigation with grouped, numbered native buttons and a clear active state; added restrained gradients, focus/hover treatments, page transitions, reduced-motion handling, gradient primary actions, and narrow-viewport KPI wrapping.
-- **Implemented:** Added a selectable, animated 3D closure-time terrain alongside the rounded point map. It aggregates only resolved source records into supported, rounded area/year cells. In the current local sample, 1,851 supported cells represent 42,707 resolved records across 2020–2024 and all five boroughs.
-- **Verified:** The latest full release builder passes 20 tests, Ruff, all 12 AppTest routes, grouped-navigation click, 3D terrain route, point-map toggle, Reports Center filter/download controls, grounded assistant interaction, PDF checks, and ZIP integrity/exclusion checks. No model, target, or prediction contract changed.
-- **Verified:** Master transformation commit `300e48208c7659e1bb5aa8f5756cfd29bc8eb9f3` was pushed to `origin/main`.
-- **Verified:** Temporary local Streamlit server returned HTTP 200 `ok` and was stopped.
-- **Verified:** Public-safe source, model, PDFs, and the Reports Center update are committed and pushed to the configured repository.
-- **Verified:** Student IDs, raw data, private report, and local ZIP remain outside the public Git tree.
-- **Verified:** Added the Reports Center with date/borough/complaint filters and aggregate-only PDF/CSV exports; focused serialization/filter tests and the full release builder pass. Feature commit `8222467` is on `origin/main`.
+- Reviewed the available academic requirements/Idea 03 material and existing audit evidence. The 30-day target is explicitly a research benchmark, not an official NYC SLA.
+- Acquired the real NYC Open Data sample. It has 53,000 rows: 49,623 resolved outcomes and 3,377 open/right-censored records excluded from supervised labels.
+- Preserved the saved nine-feature creation-time pipeline; no retraining or artifact replacement was needed for the v2 functionality.
+- Implemented score/calibration semantics, training-support OOD flags, numeric PSI/categorical TVD monitoring, deterministic triage-query parsing, and a counterfactual guardrail that refuses unsupported action-effect claims.
+- Reorganized the Streamlit app into ten command-center workspaces and 16 content routes. AppTest covers navigation, route startup, reporting controls, map modes, and assistant interaction.
+- Generated and executed the eight-section real-data Jupyter notebook. All eight code cells executed; nbformat validation passed with no error outputs.
+- Created the project/provenance overview, file-by-file architecture encyclopedia, formal public-redacted academic report, data dictionary/leakage firewall, model card, 45-question viva guide, five-minute demo and role matrix, and cleanup audit log.
+- Created the standalone offline mobile companion with 11 anonymized real open-case model-score examples, a review-threshold control, strict 30-day benchmark exercise, 45-question study flow, rubric, and architecture explorer.
+- Added Windows/POSIX launchers and Make targets. The Windows launcher served a healthy Streamlit app; POSIX shell syntax and Make dry-run checks passed.
+- Generated the public HTML/PDF academic report and guide PDF, plus the private local report. The 80-member delivery ZIP passed CRC and roster name/ID privacy scans; raw/private data is excluded.
 
-## Model and evidence snapshot
+## Verification snapshot
 
-- Held-out chronological test: 7,443 records; accuracy 0.952, precision 0.528, recall 0.554, F1 0.541, ROC AUC 0.959, average precision 0.601.
-- Validation-selected threshold: 0.2983. Scores are uncalibrated and not probabilities.
-- Test confusion matrix: 6,879 true negatives, 187 false positives, 168 false negatives, 209 true positives.
-- Three measured EDA findings and real permutation-SHAP global/local explanations are in `reports/generated/`.
-- The sample is deterministic and not citywide-representative; the target is a research benchmark, not an official SLA.
+- Full suite: **26 pytest tests passed**.
+- Ruff: passed for the repository, including the generated notebook.
+- Streamlit AppTest: all **10 workspaces / 16 routes** passed, including map, reports, and grounded-assistant interactions.
+- Notebook: 18 cells; all 8 code cells executed without errors.
+- Mobile companion: Node syntax check and browser checks for the queue, threshold/review behavior, and viva search passed; it has no external runtime dependencies.
+- Dependency consistency: `pip check` found no broken requirements.
+- Generated outputs: public guide PDF 11 pages, public academic report PDF 4 pages, local private report PDF 7 pages.
 
-## Remaining work and blockers
+## In progress
 
-- **Verified:** Live browser preview at 819px confirmed the grouped navigation, responsive two-column KPI layout, and 3D terrain framing. This limited preview is documented; standard desktop/mobile, keyboard/screen-reader, formal accessibility, and cross-browser WebGL/PyDeck checks remain.
-- **Deferred:** Hosted deployment, external generative AI/RAG, production monitoring, and official SLA integration.
+- Rebuild the final ZIP/reports after the latest handoff and management-file updates.
+- Commit the remaining public-safe materials, publish GitHub checkpoint #2, and verify remote `main` and clean status.
+
+## Remaining work
+
+1. Run the final release builder and confirm the archive manifest/privacy checks after the latest documentation changes.
+2. Commit/push the final docs, executed notebook, mobile companion, launchers, generated public reports, and sanitized ZIP.
+3. Record the final remote checkpoint and working-tree state in this file and `HANDOFF.md`.
+
+## Blocked work and user action
+
 - **Blocked:** None.
-- **Known limitations:** See `KNOWN_ISSUES.md`; no hosted deployment, paid LLM, or official resolution SLA is claimed.
-- **User action required:** None for this local release; GitHub credentials/permissions are respected.
+- **User action required:** None for the local/public-safe release. Any future operational use would require authoritative SLA definitions, independent validation, and deployment governance.
 
-## Release state
+## Known issues and risk
 
-- **Tests:** 20 tests passed; Ruff passed; all 12 AppTest routes passed. The grouped navigation click, 3D terrain route, alternate point-map mode, Reports Center filtering/download controls, and grounded assistant interaction passed.
-- **Delivery:** Unified public guide PDF regenerated (11 pages); local delivery ZIP contains 54 files and passed integrity/exclusion validation.
-- **Git:** The UI and responsive visual release `e717b6596299fc0d2a6caf9bf423c8f675408821` is pushed to `origin/main`. The current handoff/status checkpoint is the only remaining public-doc update; private report materials and local ZIP remain excluded from Git.
-- **Last successful checkpoint:** `e717b6596299fc0d2a6caf9bf423c8f675408821` on `origin/main`.
-- **Current risk:** Medium for any real-world operational use because the sample is non-random, scores are uncalibrated, and the 30-day target is not an official SLA.
-- **Next exact actions:** None for implementation or release. Optional follow-up is the manual desktop/mobile, keyboard/screen-reader, accessibility, and cross-browser WebGL/PyDeck review listed in `KNOWN_ISSUES.md`.
+- **Risk level:** Medium for any real-world operational use.
+- Scores are uncalibrated; the target is not an official SLA; sample representativeness and future-period performance are unestablished.
+- SHAP and group metrics are associational/descriptive. No intervention data supports action counterfactuals.
+- Physical mobile-device, formal accessibility, and production/security reviews are not complete. See `KNOWN_ISSUES.md`.
+
+## Git and checkpoint state
+
+- **Branch:** `main`.
+- **Last successful checkpoint:** `c8d0fb9` — AI governance and command-center implementation, pushed to `origin/main`.
+- **Git status:** The verified v2 implementation is pushed; final documentation, reports, mobile/launcher deliverables, and sanitized ZIP remain to be published in checkpoint #2.
+- Private roster materials and raw data are excluded from public artifacts and the archive.
+
+## Next exact actions
+
+1. Run `python scripts/build_delivery.py` after the latest documentation edits.
+2. Verify the ZIP and generated reports; run `git diff --check`.
+3. Commit and push the final public-safe package as checkpoint #2.
+4. Confirm remote `main` and the final clean Git state; update the handoff record.

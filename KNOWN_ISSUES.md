@@ -18,3 +18,9 @@
 - AppTest verifies startup/navigation across all 12 pages and exercises the Reports Center date filter/download-control presence and assistant answer interaction. It does not replace real browser download testing, accessibility, load, or security testing.
 - The new 3D closure-time terrain aggregates the current bounded sample into coarse spatial cells and omits cells with fewer than eight resolved records per borough/year cell. It is descriptive, not live, causal, or a city operations risk overlay.
 - The new grouped navigation and motion styles pass AppTest, but mobile layout, browser keyboard/screen-reader behavior, formal WCAG conformance, Plotly WebGL, and PyDeck fallback still need real-browser verification.
+- Prediction telemetry deliberately does not call raw score entropy calibrated uncertainty; the saved model remains uncalibrated and no calibration map has been fitted.
+- PSI/TVD and OOD support flags compare against a frozen training-only reference; they do not prove model decay, population harm, or that retraining is appropriate.
+- The counterfactual helper cannot recommend real operational actions because intervention/treatment fields are absent. It returns an explicit governance notice.
+- The standalone mobile companion embeds a small anonymized snapshot of real open-case scores from the saved model; it is not a live City feed, does not re-run the Python estimator, and does not score arbitrary user-created cases.
+- Browser preview and AppTest do not substitute for testing on physical iOS Safari/Android Chrome devices, a screen reader, or a formal accessibility audit.
+- University/faculty, course/section, instructor, supervisor, and TA metadata were not located in the accessible project sources; public academic artifacts intentionally state this limitation rather than fabricate values.

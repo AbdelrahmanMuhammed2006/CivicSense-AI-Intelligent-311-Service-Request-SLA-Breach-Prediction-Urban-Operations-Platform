@@ -1,0 +1,101 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CivicSense AI — University Project Report</title>
+<style>body{max-width:980px;margin:2rem auto;padding:0 1.2rem;font:16px/1.65 system-ui,sans-serif;color:#142536}h1,h2,h3{line-height:1.2;color:#123b4d}h1{font-size:2.4rem}h2{margin-top:2rem;border-bottom:1px solid #d5e0e8;padding-bottom:.35rem}li{margin:.35rem 0}code{background:#edf3f7;padding:.1rem .25rem;border-radius:4px}a{color:#0c6070}table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}th,td{border:1px solid #d5e0e8;padding:.5rem;text-align:left;vertical-align:top}th{background:#15324b;color:#fff}tr:nth-child(even){background:#f2f6f8}blockquote{margin:1rem 0;padding:.8rem 1rem;background:#edf8f7;border-left:4px solid #087e8b}</style></head><body>
+<h1>CivicSense AI — University Project Final Report</h1>
+<p><strong>Full title:</strong> CivicSense AI — Intelligent 311 Service Request SLA-Breach Prediction &amp; Urban Operations Platform</p>
+<p><strong>Project idea:</strong> Idea 03 — 311 Service Request SLA-Breach Risk</p>
+<p><strong>Category:</strong> Advanced / Featured</p>
+<p><strong>Domain:</strong> Smart Cities &amp; Mobility</p>
+<p><strong>Task:</strong> Supervised classification</p>
+<p><strong>Report type:</strong> Public-safe academic report</p>
+<blockquote><strong>Academic metadata note:</strong> The accessible repository sources did not provide a verified university/faculty, course or section identifier, instructor, supervisor, or teaching-assistant name. These details are therefore not asserted here. The exact student roster is maintained only in the local private submission copy and is deliberately absent from this public report and its generated HTML/PDF.</blockquote>
+<h2>Abstract</h2>
+<p>CivicSense AI is a local research prototype that investigates whether creation-time attributes from NYC 311 requests can help rank historically resolved requests by risk of exceeding a transparent 30-calendar-day closure benchmark. The project uses a bounded real-data sample from NYC Open Data, excludes unresolved cases from supervised labels because their outcomes are right-censored, and enforces a creation-time feature firewall. A timestamp-grouped chronological evaluation was used to reduce temporal leakage. A fitted preprocessing and HistGradientBoosting pipeline achieved held-out average precision of 0.6009, ROC-AUC of 0.9592, and F1 of 0.5408 at a threshold selected on validation data. The application adds SHAP-based model explanations, support warnings, batch triage, a deterministic offline assistant, descriptive drift monitoring, and aggregate reports. The score is not calibrated, the 30-day benchmark is not an official NYC SLA, and the selected sample is not citywide-representative. All outputs are decision-support research artifacts requiring human review.</p>
+<h2>1. Introduction and problem statement</h2>
+<p>Municipal request systems receive heterogeneous service requests that may require different agencies, work types, and coordination. Supervisors need a transparent way to inspect unresolved cases and compare them against historical patterns. This project tests whether information available at request creation can provide useful ranking signals without using post-creation outcomes.</p>
+<p>The system is not connected to NYC operations. It does not dispatch staff or modify a request. The product objective is to demonstrate an auditable ML workflow and operationally understandable interface.</p>
+<h2>2. Objectives and scope</h2>
+<p>1. Use the specified official NYC 311 dataset rather than synthetic training data.</p>
+<p>2. Define a reproducible resolution-time research target without claiming an unsupported official SLA.</p>
+<p>3. Keep features within the request-creation information boundary.</p>
+<p>4. Use chronological, timestamp-grouped train/validation/test evaluation.</p>
+<p>5. Compare model performance with relevant classification metrics and report calibration diagnostics honestly.</p>
+<p>6. Explain model outputs using local/global SHAP while distinguishing association from causation.</p>
+<p>7. Provide a local Streamlit interface for queue prioritization, case inspection, evaluation, monitoring, and reporting.</p>
+<p>8. Document limitations, source provenance, responsible use, and reproducibility.</p>
+<h2>3. Source data and target construction</h2>
+<p>The source is NYC Open Data&#x27;s 311 Service Requests from 2020 to Present, dataset <code>erm2-nwe9</code>. The local acquisition is bounded to 53,000 records and is not a random sample. It contains 49,623 resolved rows eligible for supervised outcomes and 3,377 currently open rows whose final outcomes are unknown.</p>
+<p>For eligible resolved cases, <code>sla_breach = 1</code> when closure occurs strictly more than 30 calendar days after creation; otherwise it is zero. Open records are treated as right-censored and excluded from training labels. The source <code>due_date</code> field is not used as a closure deadline; its documented meaning is an expected update date. The 30-day threshold is a research convention, not an official citywide SLA.</p>
+<h2>4. Data preparation and feature design</h2>
+<p>The feature pipeline derives four numeric values from <code>created_date</code>: hour, weekday, month, and weekend indicator. Five categorical intake fields are retained: agency, complaint type, borough, location type, and intake channel. The complete nine-field contract is frozen in the serialized preprocessing/model pipeline.</p>
+<p>Identifiers, closure dates, status, resolution/update text, elapsed duration, expected update date, coordinates, ZIP codes, and exact addresses are excluded. This prevents post-outcome leakage and limits unnecessary location detail. Invalid date relationships are handled by the cleaning contract. Long valid durations are inspected rather than removed solely for being extreme.</p>
+<h2>5. Methodology</h2>
+<p>The project uses a scikit-learn <code>Pipeline</code> with a fitted <code>ColumnTransformer</code> and <code>HistGradientBoostingClassifier</code>. Baseline and candidate models are compared using training and validation periods. Identical creation timestamps remain together across partitions and time-aware CV folds. Candidate selection and threshold choice occur on validation data; the later chronological test set is held out for final measurement.</p>
+<p>Average precision is reported to characterize positive-class retrieval under imbalance, while ROC-AUC describes ranking discrimination over thresholds. F1, precision, recall, confusion matrix, Brier score, expected calibration error, and reliability data provide complementary operational and probability-quality diagnostics. The model was <strong>not calibrated</strong>: Brier/ECE are diagnostics, and scores are not represented as calibrated probabilities.</p>
+<h2>6. Results</h2>
+<table><thead><tr>
+<th>Held-out chronological test result</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>Number of records</td>
+<td>7,443</td>
+</tr>
+<tr>
+<td>Average precision (PR-AUC)</td>
+<td>0.6009</td>
+</tr>
+<tr>
+<td>ROC-AUC</td>
+<td>0.9592</td>
+</tr>
+<tr>
+<td>F1 at validation-selected threshold</td>
+<td>0.5408</td>
+</tr>
+<tr>
+<td>Threshold selected on validation</td>
+<td>0.2983</td>
+</tr>
+<tr>
+<td>Brier diagnostic</td>
+<td>0.02965</td>
+</tr>
+<tr>
+<td>Expected calibration error diagnostic</td>
+<td>0.0060</td>
+</tr>
+<tr>
+<td>Confusion matrix (TN, FP, FN, TP)</td>
+<td>6,879; 187; 168; 209</td>
+</tr>
+</tbody></table>
+<p>The reported figures apply only to this sample, frozen target, split, and model artifact. They do not establish generalization to a future operational population.</p>
+<h2>7. Explainability and system implementation</h2>
+<p>Permutation-SHAP global and local explanations are produced from the saved model and aligned to the original input fields. They identify model associations, not causes or guaranteed outcomes. The ten-workspace Streamlit command center includes aggregate overview, complaint exploration, prioritized queue, batch scoring, case investigation, prediction studio, global explanations, geographic/temporal summaries, equity slices, threshold/evaluation diagnostics, drift/quality monitoring, aggregate reports, data dictionary, local assistant, and viva content.</p>
+<p>The assistant is deterministic and offline. It extracts a bounded set of filters and computes answers from local data. The OOD monitor compares incoming categories/support combinations with training-only support counts. Drift uses numeric PSI and categorical TVD against a training-only reference. These diagnostics are descriptive; they are not automatic retraining commands. No intervention/treatment data exists, so the counterfactual feature reports that an operational action effect cannot be estimated.</p>
+<h2>8. Testing and reproducibility</h2>
+<p>The repository includes focused pytest coverage for target definition, leakage, data validation, chronological splitting, pipeline reload, unseen categories, SHAP alignment, batch behavior, assistant behavior, reporting, terrain aggregation, and v2 governance/drift helpers. Ruff and Streamlit AppTest provide static/style and route-interaction checks. The executed notebook reproduces the project workflow using the real local sample and saved pipeline. The environment/dependency contract is declared in <code>requirements.txt</code> and <code>pyproject.toml</code>.</p>
+<p>The source dataset must be reacquired using <code>python -m civicsense.ingest</code> before training or running data-dependent screens. Data and private team materials are intentionally excluded from the public archive.</p>
+<h2>9. Ethics, limitations, and risk controls</h2>
+<ul>
+<li>The sample is deterministic, capped, and not citywide-representative.</li>
+<li>Open requests are right-censored and excluded from supervised labels; current open cases may differ from historical resolved cases.</li>
+<li>The target does not encode official city SLA policy, category-specific deadlines, holidays, or business hours.</li>
+<li>The fitted score is uncalibrated. A threshold controls a research operating point and crew-load scenario, not an entitlement or definitive risk probability.</li>
+<li>Historical patterns and SHAP attribution do not establish causal mechanisms or agency quality.</li>
+<li>Borough/agency subgroup comparisons are descriptive and may reflect different case mix and capacity; they are not a fairness certification.</li>
+<li>OOD and drift warnings indicate distribution support/shift only, not failure or a requirement to retrain.</li>
+<li>No production deployment, authentication, official API integration, or automated dispatch is configured.</li>
+</ul>
+<h2>10. Conclusion and future work</h2>
+<p>CivicSense AI demonstrates a complete, explainable, reproducible ML prototype using real NYC 311 data under a creation-time information boundary. The primary contribution is an integrated governance-aware workflow: explicit censoring, chronological validation, artifact-backed inference, SHAP explanation, support/drift monitoring, and human-review UI. Future research should obtain authoritative category-specific resolution goals, evaluate on independently sampled future data, study calibration under a deployment-representative cohort, assess subgroup reliability with appropriate uncertainty, and collect ethically governed intervention evidence before estimating action effects.</p>
+<h2>References</h2>
+<p>1. NYC Open Data, <a href="https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9" rel="noopener noreferrer">311 Service Requests from 2020 to Present, dataset <code>erm2-nwe9</code></a>.</p>
+<p>2. Socrata, <a href="https://dev.socrata.com/foundry/data.cityofnewyork.us/erm2-nwe9" rel="noopener noreferrer">API documentation for <code>erm2-nwe9</code></a>.</p>
+<p>3. scikit-learn, <a href="https://scikit-learn.org/stable/user_guide.html" rel="noopener noreferrer">User Guide</a>.</p>
+<p>4. SHAP, <a href="https://shap.readthedocs.io/" rel="noopener noreferrer">Documentation</a>.</p>
+<p>5. Streamlit, <a href="https://docs.streamlit.io/" rel="noopener noreferrer">Documentation</a>.</p>
+<p>6. Plotly, <a href="https://plotly.com/python/" rel="noopener noreferrer">Python documentation</a>.</p>
+</body></html>
