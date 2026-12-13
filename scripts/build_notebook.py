@@ -80,7 +80,8 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 
-ROOT = Path.cwd().resolve()
+ROOT = next((p for p in [Path.cwd().resolve(), *Path.cwd().resolve().parents] if (p / "src" / "civicsense").exists()), Path.cwd().resolve())
+__import__("os").chdir(ROOT)
 if not (ROOT / "src" / "civicsense").exists():
     raise FileNotFoundError("Open the notebook with the repository root as the working directory.")
 sys.path.insert(0, str(ROOT / "src"))
